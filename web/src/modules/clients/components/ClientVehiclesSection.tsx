@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Car, Images, Link2, Trash2 } from 'lucide-react'
 import {
   Alert,
@@ -18,7 +18,10 @@ import {
 } from '@/shared/design-system'
 import { Can } from '@/app/guards/PermissionGuard'
 import { Permission } from '@/shared/constants/permissions'
-import type { SharedVehicle, Vehicle } from '@/shared/types/models'
+import type { SharedVehicle, TrackingLiveVehicle, Vehicle } from '@/shared/types/models'
+import { usePermissions } from '@/shared/hooks/usePermissions'
+import { useTrackingLiveQuery } from '@/modules/tracking/hooks/useTracking'
+import { VehicleStatusIndicators } from '@/modules/tracking/components/VehicleStatusIndicators'
 import { VehicleForm } from '@/modules/vehicles/forms/VehicleForm'
 import {
   useCreateVehicle,
@@ -45,6 +48,29 @@ export function ClientVehiclesSection({ clientId }: { clientId: string }) {
   const deleteVehicle = useDeleteVehicle()
   const shareVehicle = useShareClientVehicle(clientId)
   const removeShare = useRemoveClientVehicleShare(clientId)
+
+  const { can } = usePermissions()
+  const canTrack = can(Permission.TRACKING_READ)
+  const liveQuery = useTrackingLiveQuery(canTrack)
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    if (!canTrack) return
+
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000)
+
+    return () => window.clearInterval(timer)
+  }, [canTrack])
+
+  const liveByVehicle = useMemo(() => {
+    const map = new Map<string, TrackingLiveVehicle>()
+
+    for (const item of liveQuery.data ?? []) {
+      if (item.equipment) map.set(item.id, item)
+    }
+
+    return map
+  }, [liveQuery.data])
 
   const shares = sharesQuery.data?.data ?? []
   const sharedVehicleIds = useMemo(
@@ -99,6 +125,22 @@ export function ClientVehiclesSection({ clientId }: { clientId: string }) {
         )
       },
     },
+    ...(canTrack
+      ? [
+          {
+            key: 'indicators',
+            header: 'Indicadores',
+            className: 'w-[120px]',
+            render: (vehicle: Vehicle) => {
+              const live = liveByVehicle.get(vehicle.id)
+
+              if (!live) return <span className="text-muted">—</span>
+
+              return <VehicleStatusIndicators vehicle={live} now={now} perRow={6} />
+            },
+          } satisfies Column<Vehicle>,
+        ]
+      : []),
     {
       key: 'actions',
       header: <span className="sr-only">Ações</span>,
