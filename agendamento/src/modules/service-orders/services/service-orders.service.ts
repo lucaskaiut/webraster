@@ -150,6 +150,8 @@ export interface ChangeStatusPayload {
   cancellation_reason?: string | null
   frustration_reason?: string | null
   execution_notes?: string | null
+  /** Comprovantes do cancelamento/frustração. */
+  attachments?: File[]
 }
 
 function appendFormValue(data: FormData, key: string, value: unknown): void {
@@ -225,9 +227,27 @@ export const serviceOrdersService = {
   },
 
   async changeStatus(id: string, payload: ChangeStatusPayload): Promise<ServiceOrder> {
-    const response = await http.patch<ApiResponse<ServiceOrder>>(
+    const { attachments = [], ...fields } = payload
+
+    if (attachments.length === 0) {
+      const response = await http.patch<ApiResponse<ServiceOrder>>(
+        `/service-orders/${id}/status`,
+        fields,
+      )
+      return response.data.data
+    }
+
+    // Arquivos vão em multipart; o PHP só lê multipart em POST.
+    const data = new FormData()
+    data.append('_method', 'PATCH')
+    Object.entries(fields).forEach(([key, value]) => {
+      if (value !== null && value !== undefined) data.append(key, String(value))
+    })
+    attachments.forEach((file) => data.append('attachments[]', file))
+
+    const response = await http.post<ApiResponse<ServiceOrder>>(
       `/service-orders/${id}/status`,
-      payload,
+      data,
     )
     return response.data.data
   },

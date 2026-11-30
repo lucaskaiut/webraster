@@ -101,6 +101,10 @@ export function useChangeServiceOrderStatus() {
         const msg =
           error.fieldErrors?.status?.[0] ??
           error.fieldErrors?.cancellation_reason?.[0] ??
+          error.fieldErrors?.attachments?.[0] ??
+          Object.entries(error.fieldErrors ?? {}).find(([key]) =>
+            key.startsWith('attachments.'),
+          )?.[1]?.[0] ??
           error.fieldErrors?.checklists?.[0] ??
           error.fieldErrors?.loan_term_acceptance?.[0] ??
           error.message

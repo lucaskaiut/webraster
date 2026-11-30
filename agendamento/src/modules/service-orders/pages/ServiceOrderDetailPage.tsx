@@ -31,6 +31,7 @@ import { billingStatusBadgeVariant, billingStatusLabel } from '@/modules/finance
 import { downloadBlob } from '@/shared/utils/report-export'
 import type { ReactNode } from 'react'
 import type { ServiceOrder, ServiceOrderStatus } from '@/shared/types/models'
+import { StatusChangeFilesInput } from '../components/StatusChangeFilesInput'
 import {
   useAddServiceOrderPhoto,
   useChangeServiceOrderStatus,
@@ -71,6 +72,7 @@ export default function ServiceOrderDetailPage() {
   const [cancelReason, setCancelReason] = useState('')
   const [frustrateOpen, setFrustrateOpen] = useState(false)
   const [frustrationReason, setFrustrationReason] = useState('')
+  const [closeFiles, setCloseFiles] = useState<File[]>([])
   const [executionNotes, setExecutionNotes] = useState('')
   const [billingDueDate, setBillingDueDate] = useState(toLocalIsoDate())
   const [downloadingPdf, setDownloadingPdf] = useState(false)
@@ -115,6 +117,7 @@ export default function ServiceOrderDetailPage() {
       cancellation_reason?: string
       frustration_reason?: string
       execution_notes?: string | null
+      attachments?: File[]
     },
   ) => {
     changeStatus.mutate(
@@ -126,6 +129,7 @@ export default function ServiceOrderDetailPage() {
           setFrustrateOpen(false)
           setCancelReason('')
           setFrustrationReason('')
+          setCloseFiles([])
           setExecutionNotes('')
 
           // A OS concluída é um estado terminal: volta para a listagem em vez
@@ -193,12 +197,24 @@ export default function ServiceOrderDetailPage() {
               <Button onClick={() => setCompleteOpen(true)}>Concluir</Button>
             )}
             {canChangeStatus && (order.status === 'open' || order.status === 'in_progress') && (
-              <Button variant="secondary" onClick={() => setFrustrateOpen(true)}>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setCloseFiles([])
+                  setFrustrateOpen(true)
+                }}
+              >
                 Frustrar
               </Button>
             )}
             {canCancel && (order.status === 'open' || order.status === 'in_progress') && (
-              <Button variant="secondary" onClick={() => setCancelOpen(true)}>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setCloseFiles([])
+                  setCancelOpen(true)
+                }}
+              >
                 Cancelar
               </Button>
             )}
@@ -477,7 +493,10 @@ export default function ServiceOrderDetailPage() {
         onClose={() => setCancelOpen(false)}
         onConfirm={() => {
           if (!cancelReason.trim()) return
-          transition('cancelled', { cancellation_reason: cancelReason.trim() })
+          transition('cancelled', {
+            cancellation_reason: cancelReason.trim(),
+            attachments: closeFiles,
+          })
         }}
         loading={changeStatus.isPending}
         title="Cancelar OS"
@@ -490,6 +509,11 @@ export default function ServiceOrderDetailPage() {
               placeholder="Motivo..."
               rows={3}
             />
+            <StatusChangeFilesInput
+              files={closeFiles}
+              onChange={setCloseFiles}
+              disabled={changeStatus.isPending}
+            />
           </div>
         }
         confirmLabel="Cancelar OS"
@@ -501,7 +525,10 @@ export default function ServiceOrderDetailPage() {
         onClose={() => setFrustrateOpen(false)}
         onConfirm={() => {
           if (!frustrationReason.trim()) return
-          transition('frustrated', { frustration_reason: frustrationReason.trim() })
+          transition('frustrated', {
+            frustration_reason: frustrationReason.trim(),
+            attachments: closeFiles,
+          })
         }}
         loading={changeStatus.isPending}
         title="Frustrar OS"
@@ -516,6 +543,11 @@ export default function ServiceOrderDetailPage() {
               onChange={(event) => setFrustrationReason(event.target.value)}
               placeholder="Motivo..."
               rows={3}
+            />
+            <StatusChangeFilesInput
+              files={closeFiles}
+              onChange={setCloseFiles}
+              disabled={changeStatus.isPending}
             />
           </div>
         }
