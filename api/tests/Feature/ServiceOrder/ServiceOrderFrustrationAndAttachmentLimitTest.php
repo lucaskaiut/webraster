@@ -85,6 +85,64 @@ class ServiceOrderFrustrationAndAttachmentLimitTest extends TestCase
             ->assertJsonPath('data.cancellation_reason', 'Cliente cancelou por telefone.');
     }
 
+    public function test_technician_cancels_order_with_attachments(): void
+    {
+        Storage::fake('local');
+        [$order, $technician] = $this->orderForTechnician();
+        Sanctum::actingAs($technician);
+
+        $this->post("/api/technician/service-orders/{$order->uuid}/status", [
+            '_method' => 'PATCH',
+            'status' => 'cancelled',
+            'cancellation_reason' => 'Cliente não estava no local.',
+            'attachments' => [
+                UploadedFile::fake()->image('portao.jpg'),
+                UploadedFile::fake()->create('conversa.pdf', 20, 'application/pdf'),
+            ],
+        ], ['Accept' => 'application/json'])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'cancelled')
+            ->assertJsonCount(2, 'data.attachments');
+
+        $this->assertSame(2, $order->attachments()->count());
+    }
+
+    public function test_panel_frustrates_order_with_attachment(): void
+    {
+        Storage::fake('local');
+        [, $tenant] = $this->createOperationalChild();
+        $client = Client::factory()->for($tenant)->create();
+        $admin = $this->createAdmin($tenant);
+        Sanctum::actingAs($admin);
+
+        $order = ServiceOrder::factory()->forClient($client)->create(['created_by' => $admin->getKey()]);
+
+        $this->post("/api/service-orders/{$order->uuid}/status", [
+            '_method' => 'PATCH',
+            'status' => 'frustrated',
+            'frustration_reason' => 'Endereço não encontrado.',
+            'attachments' => [UploadedFile::fake()->image('fachada.png')],
+        ], ['Accept' => 'application/json'])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'frustrated')
+            ->assertJsonCount(1, 'data.attachments');
+    }
+
+    public function test_attachments_only_accompany_cancellation_or_frustration(): void
+    {
+        Storage::fake('local');
+        [$order, $technician] = $this->orderForTechnician();
+        Sanctum::actingAs($technician);
+
+        $this->post("/api/technician/service-orders/{$order->uuid}/status", [
+            '_method' => 'PATCH',
+            'status' => 'in_progress',
+            'attachments' => [UploadedFile::fake()->image('foto.jpg')],
+        ], ['Accept' => 'application/json'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('attachments');
+    }
+
     public function test_panel_frustrates_and_kanban_has_frustrated_column(): void
     {
         [, $tenant] = $this->createOperationalChild();

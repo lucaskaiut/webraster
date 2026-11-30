@@ -332,6 +332,10 @@ class TechnicianServiceOrderController extends ApiController
             $data['execution_notes'] ?? null,
         );
 
+        if ($request->hasFile('attachments')) {
+            $this->attachments->storeForStatusChange($order, $request->file('attachments'), $request->user());
+        }
+
         return $this->success(TechnicianServiceOrderResource::make($order->load(self::RELATIONS)), 'Status atualizado.');
     }
 

@@ -32,11 +32,44 @@ class ServiceOrderAttachmentService
 
     public const OPEN_LIMIT_MESSAGE = 'Antes de o técnico iniciar a OS, só é possível anexar 1 arquivo (cada anexo corresponde a um serviço).';
 
+    /** Arquivos que podem acompanhar o cancelamento ou a frustração da OS. */
+    public const MAX_ON_STATUS_CHANGE = 5;
+
+    /**
+     * Regras de validação de um arquivo anexado à OS.
+     *
+     * @return list<string>
+     */
+    public static function fileRules(): array
+    {
+        return [
+            'file',
+            'extensions:'.implode(',', self::ALLOWED_EXTENSIONS),
+            'max:'.self::MAX_KILOBYTES,
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function fileMessages(string $field): array
+    {
+        return [
+            "{$field}.extensions" => 'Formato não permitido. Envie PDF, imagem, Word, Excel ou texto.',
+            "{$field}.max" => 'O arquivo deve ter no máximo 10 MB.',
+        ];
+    }
+
     public function store(ServiceOrder $order, UploadedFile $file, User $actor): ServiceOrderAttachment
     {
         $this->assertMutable($order);
         $this->assertWithinOpenLimit($order);
 
+        return $this->persist($order, $file, $actor);
+    }
+
+    private function persist(ServiceOrder $order, UploadedFile $file, User $actor): ServiceOrderAttachment
+    {
         $path = $file->store("service-orders/{$order->uuid}", self::DISK);
 
         if ($path === false) {
@@ -51,6 +84,20 @@ class ServiceOrderAttachmentService
             'mime_type' => $file->getClientMimeType(),
             'size_bytes' => (int) $file->getSize(),
         ])->load('uploader');
+    }
+
+    /**
+     * Anexa os comprovantes enviados junto com o cancelamento ou a frustração
+     * da OS (ex.: foto do local fechado). Roda depois da mudança de status,
+     * então não se aplicam o bloqueio de OS cancelada nem o limite de OS aberta.
+     *
+     * @param  array<int, UploadedFile>  $files
+     */
+    public function storeForStatusChange(ServiceOrder $order, array $files, User $actor): void
+    {
+        foreach ($files as $file) {
+            $this->persist($order, $file, $actor);
+        }
     }
 
     public function download(ServiceOrder $order, ServiceOrderAttachment $attachment): StreamedResponse

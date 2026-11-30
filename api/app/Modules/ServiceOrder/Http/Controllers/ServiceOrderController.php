@@ -158,6 +158,11 @@ class ServiceOrderController extends ApiController
             $data['execution_notes'] ?? null,
         );
 
+        if ($request->hasFile('attachments')) {
+            $this->attachments->storeForStatusChange($order, $request->file('attachments'), $request->user());
+            $order->load('attachments.uploader');
+        }
+
         return $this->success(ServiceOrderResource::make($order), 'Status atualizado.');
     }
 
