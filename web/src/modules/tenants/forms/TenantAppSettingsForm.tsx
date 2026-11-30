@@ -38,6 +38,7 @@ export function TenantAppSettingsForm({ tenant, submitting, onSubmit }: TenantAp
       app_logo_path: tenant.app_logo_path,
       app_primary_color: tenant.app_primary_color,
       app_secondary_color: tenant.app_secondary_color,
+      app_android_url: tenant.app_android_url ?? '',
     },
   })
 
@@ -48,6 +49,7 @@ export function TenantAppSettingsForm({ tenant, submitting, onSubmit }: TenantAp
       app_logo_path: values.app_logo_path,
       app_primary_color: values.app_primary_color,
       app_secondary_color: values.app_secondary_color,
+      app_android_url: values.app_android_url || null,
     }
 
     try {
@@ -101,6 +103,27 @@ export function TenantAppSettingsForm({ tenant, submitting, onSubmit }: TenantAp
             </div>
           </Section>
 
+          <Section
+            title="Link de download"
+            description="Envie este link aos clientes: ele abre o aplicativo na loja sem mostrar o endereço real da loja."
+          >
+            <div className="space-y-4">
+              {tenant.app_download_url ? (
+                <DownloadLink url={tenant.app_download_url} />
+              ) : (
+                <p className="text-sm text-muted">
+                  O link fica disponível quando a empresa tiver um domínio configurado.
+                </p>
+              )}
+              <TextField
+                name="app_android_url"
+                label="Link do app na Play Store"
+                placeholder="https://play.google.com/store/apps/details?id=..."
+                hint="Deixe em branco para usar o aplicativo padrão da plataforma."
+              />
+            </div>
+          </Section>
+
           <div className="flex justify-end">
             <Button type="submit" loading={submitting}>
               Salvar alterações
@@ -109,6 +132,36 @@ export function TenantAppSettingsForm({ tenant, submitting, onSubmit }: TenantAp
         </Form>
       </CardContent>
     </Card>
+  )
+}
+
+function DownloadLink({ url }: { url: string }) {
+  const [copied, setCopied] = useState(false)
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setCopied(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-lg bg-surface-2 px-3 py-2">
+      <a
+        href={url}
+        target="_blank"
+        rel="noreferrer"
+        className="min-w-0 flex-1 truncate text-sm font-medium text-primary hover:underline"
+      >
+        {url}
+      </a>
+      <Button type="button" size="sm" variant="secondary" onClick={() => void copy()}>
+        {copied ? 'Copiado' : 'Copiar link'}
+      </Button>
+    </div>
   )
 }
 

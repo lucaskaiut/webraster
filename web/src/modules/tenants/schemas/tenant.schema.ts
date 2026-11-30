@@ -66,6 +66,13 @@ export const tenantAppSettingsSchema = z.object({
   app_logo_path: z.string().nullable(),
   app_primary_color: hexColor.nullable(),
   app_secondary_color: hexColor.nullable(),
+  app_android_url: z
+    .string()
+    .trim()
+    .max(500, 'O link deve ter no máximo 500 caracteres')
+    .refine((value) => value === '' || /^https:\/\/\S+$/.test(value), {
+      message: 'Informe um link completo começando com https://',
+    }),
 })
 
 export const tenantAlertSettingsSchema = z.object({

@@ -78,6 +78,10 @@ export interface Tenant {
   app_logo_url: string | null
   app_primary_color: string | null
   app_secondary_color: string | null
+  /** Link próprio do app na Play Store (vazio = link padrão). */
+  app_android_url?: string | null
+  /** Link curto de download no domínio da empresa ({domínio}/aplicativo). */
+  app_download_url?: string | null
   require_equipment_loan_acceptance: boolean
   equipment_loan_term: string | null
   vehicle_alert_defaults?: TenantVehicleAlertDefault[] | null
