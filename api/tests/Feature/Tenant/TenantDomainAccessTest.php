@@ -249,6 +249,21 @@ class TenantDomainAccessTest extends TestCase
         $this->getJson('/api/public/domains/empresa-a.outro.com')->assertNotFound();
     }
 
+    public function test_public_app_android_link_by_domain(): void
+    {
+        config(['app_links.android' => 'https://play.google.com/store/apps/details?id=com.example.default']);
+
+        $this->getJson('/api/public/domains/empresa-a.nuvemax.srv.br')
+            ->assertOk()
+            ->assertJsonPath('data.app_android_url', 'https://play.google.com/store/apps/details?id=com.example.default');
+
+        $this->childA->forceFill(['app_android_url' => 'https://play.google.com/store/apps/details?id=com.example.empresa'])->save();
+
+        $this->getJson('/api/public/domains/empresa-a.nuvemax.srv.br')
+            ->assertOk()
+            ->assertJsonPath('data.app_android_url', 'https://play.google.com/store/apps/details?id=com.example.empresa');
+    }
+
     private function runPanelDomainMigration(): void
     {
         (require database_path('migrations/2026_11_09_000002_assign_panel_domains.php'))->up();

@@ -51,6 +51,7 @@ class UpdateTenantRequest extends FormRequest
             'app_logo_path' => ['sometimes', 'nullable', 'string', 'max:255'],
             'app_primary_color' => ['sometimes', 'nullable', 'string', 'max:9', 'regex:/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/'],
             'app_secondary_color' => ['sometimes', 'nullable', 'string', 'max:9', 'regex:/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/'],
+            'app_android_url' => ['sometimes', 'nullable', 'url:https', 'max:500'],
             'require_equipment_loan_acceptance' => ['sometimes', 'boolean'],
             'equipment_loan_term' => ['sometimes', 'nullable', 'string', 'max:20000'],
             'vehicle_alert_defaults' => ['sometimes', 'nullable', 'array'],

@@ -45,6 +45,8 @@ class TenantResource extends JsonResource
             'app_logo_url' => $this->appLogoUrl(),
             'app_primary_color' => $this->app_primary_color,
             'app_secondary_color' => $this->app_secondary_color,
+            'app_android_url' => $this->app_android_url,
+            'app_download_url' => $this->appDownloadUrl(),
             'require_equipment_loan_acceptance' => (bool) $this->require_equipment_loan_acceptance,
             'equipment_loan_term' => $this->equipment_loan_term,
             'vehicle_alert_defaults' => $this->vehicle_alert_defaults,

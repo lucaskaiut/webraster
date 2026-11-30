@@ -47,6 +47,7 @@ class Tenant extends Model
         'app_logo_path',
         'app_primary_color',
         'app_secondary_color',
+        'app_android_url',
         'require_equipment_loan_acceptance',
         'equipment_loan_term',
     ];
@@ -203,6 +204,25 @@ class Tenant extends Model
     /**
      * Endereço do painel web da empresa (subdomínio provisionado).
      */
+    /**
+     * Link da Play Store do app da empresa; sem link próprio, vale o padrão.
+     */
+    public function appAndroidUrl(): ?string
+    {
+        return $this->app_android_url ?: (config('app_links.android') ?: null);
+    }
+
+    /**
+     * Link curto de download do app no domínio da empresa (redirecionado
+     * para a loja pelo painel web), ex.: https://empresa.nuvemax.srv.br/aplicativo.
+     */
+    public function appDownloadUrl(): ?string
+    {
+        $domainUrl = $this->domainUrl();
+
+        return $domainUrl ? rtrim($domainUrl, '/').'/aplicativo' : null;
+    }
+
     public function domainUrl(): ?string
     {
         return $this->domain ? "https://{$this->domain}" : null;

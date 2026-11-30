@@ -30,6 +30,8 @@ class PublicTenantResource extends JsonResource
             'app_logo_url' => $this->appLogoUrl(),
             'app_primary_color' => $this->app_primary_color,
             'app_secondary_color' => $this->app_secondary_color,
+            // Destino do link curto /aplicativo do painel (redirecionado na Vercel).
+            'app_android_url' => $this->appAndroidUrl(),
             'theme' => $this->themeSettings(),
         ];
     }
