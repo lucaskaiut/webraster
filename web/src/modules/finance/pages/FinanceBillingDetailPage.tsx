@@ -28,7 +28,9 @@ import {
   useDeleteFinanceBilling,
   useFinanceBillingQuery,
   useMarkFinanceBillingPaid,
+  useUpdateFinanceBilling,
 } from '../hooks/useFinance'
+import { BillingFormModal } from '../components/BillingFormModal'
 import {
   PAYMENT_METHOD_OPTIONS,
   billingStatusBadgeVariant,
@@ -64,11 +66,13 @@ export default function FinanceBillingDetailPage() {
   const cancel = useCancelFinanceBilling()
   const markPaid = useMarkFinanceBillingPaid()
   const remove = useDeleteFinanceBilling()
+  const update = useUpdateFinanceBilling()
 
   const [chargeOpen, setChargeOpen] = useState(false)
   const [cancelOpen, setCancelOpen] = useState(false)
   const [paidOpen, setPaidOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
+  const [editOpen, setEditOpen] = useState(false)
 
   const chargeForm = useForm<ChargeBillingFormValues>({
     resolver: zodResolver(chargeBillingSchema),
@@ -161,6 +165,11 @@ export default function FinanceBillingDetailPage() {
           <div className="flex flex-wrap gap-2">
             {canCharge && <Button onClick={() => setChargeOpen(true)}>Cobrar</Button>}
             {canUpdate && (
+              <Button variant="secondary" onClick={() => setEditOpen(true)}>
+                Editar
+              </Button>
+            )}
+            {canUpdate && (
               <Button variant="secondary" onClick={() => setPaidOpen(true)}>
                 Marcar pago
               </Button>
@@ -206,6 +215,9 @@ export default function FinanceBillingDetailPage() {
               }
             />
             <Row label="Vencimento" value={formatDate(billing.due_at)} />
+            {billing.discount_cents > 0 && (
+              <Row label="Desconto" value={formatCurrency(billing.discount_cents / 100)} />
+            )}
             <Row label="Total" value={formatCurrency(billing.total)} />
             {(billing.fine_cents > 0 || billing.interest_cents > 0) && (
               <>
@@ -305,6 +317,17 @@ export default function FinanceBillingDetailPage() {
           </div>
         </Form>
       </Modal>
+
+      <BillingFormModal
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        billing={billing}
+        submitting={update.isPending}
+        onSubmit={async (payload) => {
+          await update.mutateAsync({ id: billing.id, payload })
+          void query.refetch()
+        }}
+      />
 
       <Modal open={paidOpen} onClose={() => setPaidOpen(false)} title="Marcar como pago">
         <Form form={paidForm} onSubmit={onMarkPaid} className="space-y-4">

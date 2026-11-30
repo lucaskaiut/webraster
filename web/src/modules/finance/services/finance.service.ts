@@ -64,6 +64,13 @@ export interface GenerateBillingPayload {
   due_at?: string | null
 }
 
+export interface UpdateBillingPayload {
+  amount_cents?: number
+  discount_cents?: number
+  due_at?: string
+  description?: string | null
+}
+
 export interface ChargeBillingPayload {
   payment_method: FinancePaymentMethod | string
   credit_card?: {
@@ -201,6 +208,11 @@ export const financeService = {
 
   async generateBilling(payload: GenerateBillingPayload): Promise<FinanceBilling> {
     const response = await http.post<ApiResponse<FinanceBilling>>('/finance/billings', payload)
+    return response.data.data
+  },
+
+  async updateBilling(id: string, payload: UpdateBillingPayload): Promise<FinanceBilling> {
+    const response = await http.put<ApiResponse<FinanceBilling>>(`/finance/billings/${id}`, payload)
     return response.data.data
   },
 

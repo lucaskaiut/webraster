@@ -16,6 +16,7 @@ import {
   type FinanceReportParams,
   type FinanceSubscriptionListParams,
   type GenerateBillingPayload,
+  type UpdateBillingPayload,
   type PaymentGatewayConfigPayload,
   type FinanceCollectionSettingsPayload,
   type UpdateFinanceSubscriptionPayload,
@@ -204,6 +205,21 @@ export function useGenerateFinanceBilling() {
     onSuccess: () => {
       invalidateFinance(queryClient)
       toast.success('Cobrança gerada')
+    },
+    onError: (error) => {
+      if (isApiError(error)) toast.error(error.message)
+    },
+  })
+}
+
+export function useUpdateFinanceBilling() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: UpdateBillingPayload }) =>
+      financeService.updateBilling(id, payload),
+    onSuccess: () => {
+      invalidateFinance(queryClient)
+      toast.success('Cobrança atualizada')
     },
     onError: (error) => {
       if (isApiError(error)) toast.error(error.message)
