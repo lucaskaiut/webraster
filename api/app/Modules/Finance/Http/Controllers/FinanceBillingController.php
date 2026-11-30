@@ -5,6 +5,7 @@ namespace App\Modules\Finance\Http\Controllers;
 use App\Modules\Finance\Enums\PaymentMethod;
 use App\Modules\Finance\Http\Requests\ChargeFinanceBillingRequest;
 use App\Modules\Finance\Http\Requests\GenerateFinanceBillingRequest;
+use App\Modules\Finance\Http\Requests\UpdateFinanceBillingRequest;
 use App\Modules\Finance\Http\Resources\FinanceBillingResource;
 use App\Modules\Finance\Models\FinanceBilling;
 use App\Modules\Finance\Models\FinanceSubscription;
@@ -81,6 +82,15 @@ class FinanceBillingController extends ApiController
         );
 
         return $this->success(FinanceBillingResource::make($billing), 'Cobrança enviada ao gateway.');
+    }
+
+    public function update(UpdateFinanceBillingRequest $request, FinanceBilling $financeBilling): JsonResponse
+    {
+        $this->authorize('update', $financeBilling);
+
+        $billing = $this->service->update($financeBilling, $request->validated(), $request->user());
+
+        return $this->success(FinanceBillingResource::make($billing), 'Cobrança atualizada.');
     }
 
     public function cancel(FinanceBilling $financeBilling): JsonResponse

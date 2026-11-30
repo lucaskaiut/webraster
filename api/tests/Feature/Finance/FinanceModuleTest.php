@@ -871,6 +871,71 @@ class FinanceModuleTest extends TestCase
             && str_ends_with($request->url(), '/payments/pay_open'));
     }
 
+    public function test_updates_open_billing_and_reissues_gateway_payment(): void
+    {
+        [, $tenant] = $this->createOperationalChild();
+        $client = Client::factory()->for($tenant)->create();
+        Sanctum::actingAs($this->createAdmin($tenant));
+
+        $this->createGatewayConfig($tenant, 'wh_token', 'asaas_key');
+
+        $plan = FinancePlan::factory()->forTenant($tenant)->create();
+        $subscription = FinanceSubscription::factory()->forClient($client, $plan)->create();
+        $billing = FinanceBilling::factory()->forSubscription($subscription)->create([
+            'number' => 1,
+            'amount_cents' => 5000,
+            'due_at' => now()->addDays(3)->toDateString(),
+            'status' => BillingStatus::AWAITING_PAYMENT,
+            'payment_gateway' => 'asaas',
+            'payment_method' => 'boleto',
+            'gateway_payment_id' => 'pay_open',
+            'gateway_expires_at' => now()->addMinutes(10),
+        ]);
+
+        Http::fake([
+            '*/payments/pay_open' => Http::response(['deleted' => true, 'id' => 'pay_open'], 200),
+        ]);
+
+        $due = now()->addDays(10)->toDateString();
+
+        $this->putJson("/api/finance/billings/{$billing->uuid}", [
+            'amount_cents' => 7500,
+            'due_at' => $due,
+            'description' => 'Mensalidade ajustada',
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.amount_cents', 7500)
+            ->assertJsonPath('data.due_at', $due)
+            ->assertJsonPath('data.description', 'Mensalidade ajustada')
+            ->assertJsonPath('data.status', 'pending');
+
+        $this->assertNull($billing->fresh()->gateway_payment_id);
+        $this->assertDatabaseHas('finance_billing_events', [
+            'billing_id' => $billing->getKey(),
+            'action' => 'updated',
+        ]);
+
+        Http::assertSent(fn ($request) => $request->method() === 'DELETE'
+            && str_ends_with($request->url(), '/payments/pay_open'));
+    }
+
+    public function test_paid_billing_cannot_be_updated(): void
+    {
+        [, $tenant] = $this->createOperationalChild();
+        $client = Client::factory()->for($tenant)->create();
+        Sanctum::actingAs($this->createAdmin($tenant));
+
+        $subscription = FinanceSubscription::factory()->forClient($client)->create();
+        $billing = FinanceBilling::factory()->forSubscription($subscription)->create([
+            'status' => BillingStatus::PAID,
+            'paid_at' => now(),
+        ]);
+
+        $this->putJson("/api/finance/billings/{$billing->uuid}", ['amount_cents' => 100])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('status');
+    }
+
     public function test_webhook_deleted_for_replaced_payment_does_not_cancel_billing(): void
     {
         [, $tenant] = $this->createOperationalChild();
