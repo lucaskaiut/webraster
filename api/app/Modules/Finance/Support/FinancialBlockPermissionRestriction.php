@@ -10,7 +10,8 @@ use Illuminate\Support\Collection;
 
 /**
  * Cliente bloqueado por inadimplência mantém só as permissões do financeiro
- * (e o acesso aos painéis/notificações). Assim menus e telas se ajustam
+ * (e o acesso aos painéis, notificações e ao contrato, consultado pelo app
+ * antes de abrir qualquer tela). Assim menus e telas se ajustam
  * sozinhos a partir das permissões do /auth/me.
  */
 class FinancialBlockPermissionRestriction implements PermissionRestriction
@@ -19,6 +20,7 @@ class FinancialBlockPermissionRestriction implements PermissionRestriction
     public const ALLOWED = [
         Permission::FINANCE_PORTAL_VIEW,
         Permission::NOTIFICATION_READ,
+        Permission::CONTRACT_SIGN,
         Permission::PANEL_WEB_ACCESS,
         Permission::PANEL_SCHEDULING_ACCESS,
     ];

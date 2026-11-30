@@ -42,6 +42,8 @@ class ClientFinancialBlockTest extends TestCase
 
         $this->getJson('/api/finance/portal/billings')->assertOk();
         $this->getJson('/api/notifications')->assertOk();
+        // O contrato continua acessível: o app o consulta antes de abrir as telas.
+        $this->assertNotSame(403, $this->getJson('/api/contract/portal')->status());
 
         $this->getJson('/api/finance/portal/access')
             ->assertOk()
@@ -51,6 +53,7 @@ class ClientFinancialBlockTest extends TestCase
 
         $permissions = $this->getJson('/api/auth/me')->assertOk()->json('data.permissions');
         $this->assertContains('finance-portal.view', $permissions);
+        $this->assertContains('contract.sign', $permissions);
         $this->assertNotContains('vehicle.read', $permissions);
         $this->assertNotContains('tracking.read', $permissions);
     }

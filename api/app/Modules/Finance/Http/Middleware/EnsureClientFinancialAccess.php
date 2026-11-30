@@ -21,6 +21,10 @@ class EnsureClientFinancialAccess
         'api/finance/portal/*',
         'api/notifications',
         'api/notifications/*',
+        // O app consulta o contrato antes de liberar qualquer tela; sem ele o
+        // cliente bloqueado ficaria preso em "Acesso restrito" sem ver as faturas.
+        'api/contract/portal',
+        'api/contract/portal/*',
     ];
 
     public function __construct(private readonly ClientFinancialBlockService $blocks) {}
