@@ -71,6 +71,15 @@ class ClientCrudTest extends TestCase
             ->pluck('name');
         $this->assertTrue($currentNames->contains('Cliente Em Dia'));
         $this->assertFalse($currentNames->contains('Cliente Inadimplente'));
+
+        $status = collect($this->getJson('/api/clients')->assertOk()->json('data'))
+            ->pluck('is_delinquent', 'name');
+        $this->assertTrue($status['Cliente Inadimplente']);
+        $this->assertFalse($status['Cliente Em Dia']);
+
+        $this->getJson("/api/clients/{$overdue->uuid}")
+            ->assertOk()
+            ->assertJsonPath('data.is_delinquent', true);
     }
 
     public function test_store_creates_client_for_current_tenant(): void

@@ -8,11 +8,13 @@ use App\Modules\Finance\Models\FinanceBilling;
 use App\Modules\Finance\Models\FinancePlan;
 use App\Modules\Finance\Models\FinanceSubscription;
 use App\Modules\Shared\Models\Concerns\HasUuid;
+use App\Modules\Shared\Subscription\Enums\BillingStatus;
 use App\Modules\Tenant\Models\Concerns\BelongsToTenant;
 use App\Modules\User\Models\User;
 use App\Modules\Vehicle\Models\Vehicle;
 use App\Modules\Vehicle\Models\VehicleShare;
 use Database\Factories\ClientFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -81,6 +83,18 @@ class Client extends Model
     public function financeSubscription(): HasOne
     {
         return $this->hasOne(FinanceSubscription::class)->latestOfMany();
+    }
+
+    /**
+     * Inclui `is_delinquent`: o cliente tem alguma cobrança vencida em aberto.
+     *
+     * @param  Builder<Client>  $query
+     */
+    public function scopeWithDelinquency(Builder $query): void
+    {
+        $query->withExists([
+            'billings as is_delinquent' => fn ($billings) => $billings->where('status', BillingStatus::OVERDUE->value),
+        ]);
     }
 
     public function billings(): HasMany

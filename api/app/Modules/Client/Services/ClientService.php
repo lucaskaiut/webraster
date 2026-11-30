@@ -34,6 +34,7 @@ class ClientService
         ?string $sort = null,
     ): LengthAwarePaginator {
         $query = Client::query()
+            ->withDelinquency()
             ->when(filled($search), function ($query) use ($search): void {
                 $digits = preg_replace('/\D+/', '', $search) ?: null;
 

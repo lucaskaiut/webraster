@@ -6,6 +6,7 @@ use App\Modules\Client\Http\Requests\StoreClientRequest;
 use App\Modules\Client\Http\Requests\UpdateClientRequest;
 use App\Modules\Client\Http\Resources\ClientResource;
 use App\Modules\Client\Models\Client;
+use App\Modules\Shared\Subscription\Enums\BillingStatus;
 use App\Modules\Client\Services\ClientService;
 use App\Modules\Shared\Http\Controllers\ApiController;
 use App\Modules\Shared\Support\PerPage;
@@ -35,6 +36,9 @@ class ClientController extends ApiController
         $this->authorize('view', $client);
 
         $client->loadMissing('plan');
+        $client->loadExists([
+            'billings as is_delinquent' => fn ($billings) => $billings->where('status', BillingStatus::OVERDUE->value),
+        ]);
 
         return $this->success(ClientResource::make($client));
     }

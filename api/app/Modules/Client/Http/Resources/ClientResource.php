@@ -36,6 +36,10 @@ class ClientResource extends JsonResource
             'latitude' => $this->latitude,
             'longitude' => $this->longitude,
             'is_active' => (bool) $this->is_active,
+            'is_delinquent' => $this->when(
+                array_key_exists('is_delinquent', $this->resource->getAttributes()),
+                fn () => (bool) $this->resource->getAttribute('is_delinquent'),
+            ),
             'without_contract' => (bool) $this->without_contract,
             'plan_id' => $this->plan?->uuid,
             'plan' => $this->whenLoaded('plan', fn () => $this->plan ? [
