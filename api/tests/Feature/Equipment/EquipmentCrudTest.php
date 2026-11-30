@@ -158,6 +158,7 @@ class EquipmentCrudTest extends TestCase
 
         $this->postJson('/api/equipments', [
             'imei' => '359633100000001',
+            'model' => 'FMB920',
         ])
             ->assertCreated()
             ->assertJsonPath('data.imei', '359633100000001');
@@ -169,7 +170,7 @@ class EquipmentCrudTest extends TestCase
 
         Sanctum::actingAs($this->createAdmin($tenant));
 
-        $this->postJson('/api/equipments', ['imei' => 'A1B2C3D4E5F6G7H8'])
+        $this->postJson('/api/equipments', ['imei' => 'A1B2C3D4E5F6G7H8', 'model' => 'FMB920'])
             ->assertCreated()
             ->assertJsonPath('data.imei', 'A1B2C3D4E5F6G7H8');
     }
@@ -195,6 +196,16 @@ class EquipmentCrudTest extends TestCase
         $this->postJson('/api/equipments', ['imei' => ''])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['imei']);
+    }
+
+    public function test_store_requires_equipment_model(): void
+    {
+        [, $tenant] = $this->createOperationalChild();
+        Sanctum::actingAs($this->createAdmin($tenant));
+
+        $this->postJson('/api/equipments', ['imei' => '359633100000009'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['model']);
     }
 
     public function test_cannot_delete_assigned_equipment(): void

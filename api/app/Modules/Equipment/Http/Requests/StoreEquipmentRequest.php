@@ -19,6 +19,7 @@ class StoreEquipmentRequest extends FormRequest
         return [
             'imei.regex' => 'O número do equipamento deve conter apenas letras e números, sem espaços.',
             'imei.max' => 'O número do equipamento deve ter no máximo 16 caracteres.',
+            'model.required' => 'Selecione o modelo do equipamento.',
         ];
     }
 
@@ -37,7 +38,7 @@ class StoreEquipmentRequest extends FormRequest
                     fn ($query) => $query->where('tenant_id', TenantContext::tenantId())->whereNull('deleted_at'),
                 ),
             ],
-            'model' => ['nullable', 'string', 'max:100'],
+            'model' => ['required', 'string', 'max:100'],
             'line_number' => ['nullable', 'string', 'max:30'],
             'carrier' => ['nullable', 'string', 'max:100'],
             'is_active' => ['sometimes', 'boolean'],

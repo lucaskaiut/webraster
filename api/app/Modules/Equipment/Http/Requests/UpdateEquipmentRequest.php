@@ -20,6 +20,7 @@ class UpdateEquipmentRequest extends FormRequest
         return [
             'imei.regex' => 'O número do equipamento deve conter apenas letras e números, sem espaços.',
             'imei.max' => 'O número do equipamento deve ter no máximo 16 caracteres.',
+            'model.required' => 'Selecione o modelo do equipamento.',
         ];
     }
 
@@ -42,7 +43,7 @@ class UpdateEquipmentRequest extends FormRequest
                     ->ignore($equipment->getKey())
                     ->where(fn ($query) => $query->where('tenant_id', TenantContext::tenantId())->whereNull('deleted_at')),
             ],
-            'model' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'model' => ['sometimes', 'required', 'string', 'max:100'],
             'line_number' => ['sometimes', 'nullable', 'string', 'max:30'],
             'carrier' => ['sometimes', 'nullable', 'string', 'max:100'],
             'is_active' => ['sometimes', 'boolean'],
