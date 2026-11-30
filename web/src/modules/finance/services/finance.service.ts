@@ -64,6 +64,14 @@ export interface GenerateBillingPayload {
   due_at?: string | null
 }
 
+export interface StandaloneBillingPayload {
+  client_id: string
+  amount_cents: number
+  discount_cents?: number
+  due_at: string
+  description: string
+}
+
 export interface UpdateBillingPayload {
   amount_cents?: number
   discount_cents?: number
@@ -207,6 +215,11 @@ export const financeService = {
   },
 
   async generateBilling(payload: GenerateBillingPayload): Promise<FinanceBilling> {
+    const response = await http.post<ApiResponse<FinanceBilling>>('/finance/billings', payload)
+    return response.data.data
+  },
+
+  async createStandaloneBilling(payload: StandaloneBillingPayload): Promise<FinanceBilling> {
     const response = await http.post<ApiResponse<FinanceBilling>>('/finance/billings', payload)
     return response.data.data
   },

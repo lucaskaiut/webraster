@@ -71,6 +71,11 @@ export function BillingFormModal({
       return
     }
 
+    if (!editing && !values.description.trim()) {
+      form.setError('description', { message: 'Informe a descrição' })
+      return
+    }
+
     try {
       await onSubmit({
         ...(editing ? {} : { client_id: clientId ?? values.client_id }),
@@ -115,6 +120,7 @@ export function BillingFormModal({
         <TextField
           name="description"
           label="Descrição"
+          required={!editing}
           placeholder={editing ? undefined : 'Ex.: Taxa de instalação'}
         />
         {editing && billing?.gateway_payment_id && (

@@ -16,6 +16,7 @@ import {
   type FinanceReportParams,
   type FinanceSubscriptionListParams,
   type GenerateBillingPayload,
+  type StandaloneBillingPayload,
   type UpdateBillingPayload,
   type PaymentGatewayConfigPayload,
   type FinanceCollectionSettingsPayload,
@@ -208,6 +209,21 @@ export function useGenerateFinanceBilling() {
     },
     onError: (error) => {
       if (isApiError(error)) toast.error(error.message)
+    },
+  })
+}
+
+export function useCreateStandaloneBilling() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: StandaloneBillingPayload) =>
+      financeService.createStandaloneBilling(payload),
+    onSuccess: () => {
+      invalidateFinance(queryClient)
+      toast.success('Cobrança gerada')
+    },
+    onError: (error) => {
+      if (isApiError(error) && error.status !== 422) toast.error(error.message)
     },
   })
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { Eye, Receipt, Trash2 } from 'lucide-react'
+import { Eye, Plus, Receipt, Trash2 } from 'lucide-react'
 import {
   Badge,
   Button,
@@ -21,7 +21,12 @@ import { useDebounce } from '@/shared/hooks/useDebounce'
 import { usePermissions } from '@/shared/hooks/usePermissions'
 import { formatCurrency, formatDate } from '@/shared/utils/format'
 import type { FinanceBilling } from '@/shared/types/models'
-import { useDeleteFinanceBilling, useFinanceBillingsQuery } from '../hooks/useFinance'
+import {
+  useCreateStandaloneBilling,
+  useDeleteFinanceBilling,
+  useFinanceBillingsQuery,
+} from '../hooks/useFinance'
+import { BillingFormModal } from '../components/BillingFormModal'
 import {
   BILLING_STATUS_OPTIONS,
   billingStatusBadgeVariant,
@@ -42,6 +47,8 @@ export default function FinanceBillingsListPage() {
   const { can } = usePermissions()
   const [toDelete, setToDelete] = useState<FinanceBilling | null>(null)
   const remove = useDeleteFinanceBilling()
+  const create = useCreateStandaloneBilling()
+  const [createOpen, setCreateOpen] = useState(false)
 
   const query = useFinanceBillingsQuery({
     page,
@@ -147,12 +154,20 @@ export default function FinanceBillingsListPage() {
     <Page>
       <PageHeader
         title="Cobranças"
-        description="Faturas geradas a partir das assinaturas."
+        description="Faturas das assinaturas, das OS e cobranças avulsas."
         breadcrumb={[
           { label: 'Dashboard', to: '/dashboard' },
           { label: 'Financeiro' },
           { label: 'Cobranças' },
         ]}
+        actions={
+          can(Permission.FINANCE_BILLING_CREATE) ? (
+            <Button onClick={() => setCreateOpen(true)}>
+              <Plus className="size-4" />
+              Nova cobrança avulsa
+            </Button>
+          ) : undefined
+        }
       />
       <PageContent variant="table">
         <FilterBar>
@@ -205,6 +220,20 @@ export default function FinanceBillingsListPage() {
           />
         )}
       </PageContent>
+
+      <BillingFormModal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        submitting={create.isPending}
+        onSubmit={async ({ client_id, description, ...payload }) => {
+          const billing = await create.mutateAsync({
+            ...payload,
+            client_id: client_id ?? '',
+            description: description ?? '',
+          })
+          navigate(`/finance/billings/${billing.id}`)
+        }}
+      />
 
       <ConfirmDialog
         open={toDelete !== null}
