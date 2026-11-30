@@ -143,6 +143,37 @@ class ServiceOrderFrustrationAndAttachmentLimitTest extends TestCase
             ->assertJsonValidationErrors('attachments');
     }
 
+    public function test_technician_search_finds_orders_in_any_status(): void
+    {
+        [$order, $technician] = $this->orderForTechnician(ServiceOrderStatus::CANCELLED);
+        $order->client->forceFill(['name' => 'Transportes Andorinha'])->save();
+
+        ServiceOrder::factory()->forClient($order->client)->create([
+            'status' => ServiceOrderStatus::OPEN,
+            'technician_id' => $technician->getKey(),
+        ]);
+
+        $other = Client::factory()->for($order->client->tenant)->create(['name' => 'Outra Empresa']);
+        ServiceOrder::factory()->forClient($other)->create([
+            'status' => ServiceOrderStatus::OPEN,
+            'technician_id' => $technician->getKey(),
+        ]);
+
+        Sanctum::actingAs($technician);
+
+        $this->getJson('/api/technician/service-orders?search=andorinha')
+            ->assertOk()
+            ->assertJsonCount(2, 'data');
+
+        $found = collect($this->getJson('/api/technician/service-orders?search=OS-'.$order->number)
+            ->assertOk()
+            ->json('data'))
+            ->firstWhere('id', $order->uuid);
+
+        $this->assertNotNull($found);
+        $this->assertSame('cancelled', $found['status']);
+    }
+
     public function test_panel_frustrates_and_kanban_has_frustrated_column(): void
     {
         [, $tenant] = $this->createOperationalChild();

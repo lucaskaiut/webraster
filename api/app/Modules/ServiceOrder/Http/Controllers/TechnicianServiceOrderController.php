@@ -27,6 +27,7 @@ use App\Modules\ServiceOrder\Services\ServiceOrderPdfService;
 use App\Modules\ServiceOrder\Services\ServiceOrderService;
 use App\Modules\Shared\Http\Controllers\ApiController;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -69,12 +70,18 @@ class TechnicianServiceOrderController extends ApiController
     public function index(Request $request): JsonResponse
     {
         $history = $request->string('scope')->toString() === 'history';
+        $search = trim($request->string('search')->toString());
 
         $query = ServiceOrder::query()
             ->with(['client', 'vehicle', 'items'])
             ->where('technician_id', $request->user()->getKey());
 
-        if ($history) {
+        if ($search !== '') {
+            // A busca percorre todas as OS do técnico, em qualquer situação
+            // (inclusive canceladas e frustradas), das mais recentes às antigas.
+            $this->applySearch($query, $search);
+            $query->orderByDesc('scheduled_start_at')->orderByDesc('id');
+        } elseif ($history) {
             $query->whereIn('status', array_map(fn (ServiceOrderStatus $s) => $s->value, ServiceOrderStatus::terminal()))
                 ->orderByDesc('scheduled_start_at')
                 ->orderByDesc('id');
@@ -514,6 +521,27 @@ class TechnicianServiceOrderController extends ApiController
         $this->assertOwn($request, $serviceOrder);
 
         return $this->attachments->download($serviceOrder, $attachment);
+    }
+
+    /**
+     * @param  Builder<ServiceOrder>  $query
+     */
+    private function applySearch(Builder $query, string $search): void
+    {
+        $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%';
+
+        $query->where(function (Builder $builder) use ($search, $like): void {
+            $builder->where('address', 'like', $like)
+                ->orWhere('description', 'like', $like)
+                ->orWhereHas('client', fn (Builder $client) => $client->where('name', 'like', $like))
+                ->orWhereHas('vehicle', fn (Builder $vehicle) => $vehicle->where('plate', 'like', '%'.str_replace(['-', ' '], '', $search).'%'));
+
+            if (preg_match('/^OS-?0*(\d+)$/i', $search, $matches)) {
+                $builder->orWhere('number', (int) $matches[1]);
+            } elseif (ctype_digit($search)) {
+                $builder->orWhere('number', (int) $search);
+            }
+        });
     }
 
     private function assertOwn(Request $request, ServiceOrder $order): void
