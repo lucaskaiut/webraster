@@ -28,7 +28,7 @@ class ClientOrderController extends ApiController
         $this->authorize('update', $client);
         $this->authorize('create', FinanceSubscription::class);
 
-        $order = $this->orders->upsert($client, $request->validated());
+        $order = $this->orders->upsert($client, $request->validated(), $request->user());
 
         return $this->success(ClientOrderResource::make($order), 'Pedido salvo com sucesso.');
     }

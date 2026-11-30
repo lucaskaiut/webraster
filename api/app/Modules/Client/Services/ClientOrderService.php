@@ -10,6 +10,7 @@ use App\Modules\Finance\Models\FinancePlan;
 use App\Modules\Finance\Services\FinanceBillingService;
 use App\Modules\Finance\Services\FinanceSubscriptionService;
 use App\Modules\Shared\Subscription\Enums\BillingPeriodicity;
+use App\Modules\User\Models\User;
 use App\Modules\Vehicle\Models\Vehicle;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -37,7 +38,7 @@ class ClientOrderService
     /**
      * @param  array<string, mixed>  $data
      */
-    public function upsert(Client $client, array $data): ClientOrder
+    public function upsert(Client $client, array $data, ?User $actor = null): ClientOrder
     {
         $item = $this->resolvePlanItem($client, $data);
 
@@ -45,7 +46,7 @@ class ClientOrderService
         $periodicity = $item['periodicity'];
         $totalCents = $item['line_total_cents'];
 
-        return DB::transaction(function () use ($client, $item, $dueDay, $periodicity, $totalCents, $data) {
+        return DB::transaction(function () use ($client, $item, $dueDay, $periodicity, $totalCents, $data, $actor) {
             $order = ClientOrder::withTrashed()
                 ->where('client_id', $client->getKey())
                 ->first();
@@ -93,6 +94,10 @@ class ClientOrderService
             if ($isNewSubscription) {
                 $this->billings->generateInitialForSubscription($subscription, self::INITIAL_BILLINGS);
                 $this->subscriptions->advanceBillingDates($subscription, self::INITIAL_BILLINGS);
+            } else {
+                // Cobranças já geradas que ainda vão vencer passam a usar o
+                // novo total do pedido (ex.: veículo incluído no plano).
+                $this->billings->syncUpcomingWithSubscription($subscription, $actor);
             }
 
             $order->forceFill(['finance_subscription_id' => $subscription->getKey()])->save();

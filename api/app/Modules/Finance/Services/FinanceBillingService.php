@@ -188,6 +188,128 @@ class FinanceBillingService
         return $this->generateForSubscription($subscription, Carbon::parse($due));
     }
 
+    /**
+     * Edita uma cobrança em aberto (valor, desconto, vencimento e descrição).
+     * A cobrança já emitida no gateway é cancelada lá, para que o próximo
+     * pagamento seja gerado com os dados novos; a situação acompanha o novo
+     * vencimento (pendente ou vencida).
+     *
+     * @param  array{amount_cents?: int, discount_cents?: int, due_at?: string|CarbonInterface, description?: string|null}  $data
+     */
+    public function update(FinanceBilling $billing, array $data, ?User $actor = null): FinanceBilling
+    {
+        if (! $billing->status->isOpen()) {
+            throw ValidationException::withMessages([
+                'status' => ['Somente cobranças em aberto podem ser editadas.'],
+            ]);
+        }
+
+        return DB::transaction(function () use ($billing, $data, $actor) {
+            $before = [
+                'amount_cents' => (int) $billing->amount_cents,
+                'discount_cents' => (int) $billing->discount_cents,
+                'due_at' => $billing->due_at?->toDateString(),
+                'description' => $billing->description,
+            ];
+
+            $after = $before;
+
+            if (array_key_exists('amount_cents', $data)) {
+                $after['amount_cents'] = max(0, (int) $data['amount_cents']);
+            }
+
+            if (array_key_exists('discount_cents', $data)) {
+                $after['discount_cents'] = max(0, (int) $data['discount_cents']);
+            }
+
+            if (array_key_exists('due_at', $data) && $data['due_at'] !== null) {
+                $after['due_at'] = CarbonImmutable::parse($data['due_at'])->toDateString();
+            }
+
+            if (array_key_exists('description', $data)) {
+                $after['description'] = filled($data['description']) ? (string) $data['description'] : $before['description'];
+            }
+
+            if ($after['discount_cents'] > $after['amount_cents']) {
+                throw ValidationException::withMessages([
+                    'discount' => ['O desconto não pode ser maior que o valor da cobrança.'],
+                ]);
+            }
+
+            $changes = array_filter(
+                $after,
+                fn ($value, $key) => $value !== $before[$key],
+                ARRAY_FILTER_USE_BOTH,
+            );
+
+            if ($changes === []) {
+                return $billing->load(['client', 'subscription.plan', 'serviceOrder']);
+            }
+
+            // Valor ou vencimento novos invalidam a cobrança emitida no gateway.
+            $this->releaseGatewayPayment($billing, $actor);
+
+            $from = $billing->status;
+            $to = CarbonImmutable::parse($after['due_at'])->lessThan(CarbonImmutable::today())
+                ? BillingStatus::OVERDUE
+                : BillingStatus::PENDING;
+
+            $billing->forceFill([
+                'amount_cents' => $after['amount_cents'],
+                'discount_cents' => $after['discount_cents'],
+                'due_at' => $after['due_at'],
+                'description' => $after['description'],
+                'fine_cents' => 0,
+                'interest_cents' => 0,
+                'status' => $to,
+                'payment_method' => null,
+            ])->save();
+
+            $this->lateFees->sync($billing, force: true);
+
+            $this->recordEvent($billing, 'updated', $from, $to, [
+                'before' => array_intersect_key($before, $changes),
+                'after' => $changes,
+            ], $actor);
+
+            if ($from === BillingStatus::OVERDUE && $to !== BillingStatus::OVERDUE) {
+                $this->delinquency->unsuspendClient((int) $billing->client_id);
+            }
+
+            return $billing->refresh()->load(['client', 'subscription.plan', 'serviceOrder']);
+        });
+    }
+
+    /**
+     * Aplica o valor atual da assinatura às cobranças dela que ainda vão
+     * vencer (pendentes ou aguardando pagamento). Cobranças vencidas, pagas
+     * ou canceladas mantêm o valor do período a que se referem.
+     *
+     * @return int quantidade de cobranças atualizadas
+     */
+    public function syncUpcomingWithSubscription(FinanceSubscription $subscription, ?User $actor = null): int
+    {
+        $amount = (int) ($subscription->plan_price_cents ?? $subscription->plan?->amount_cents ?? 0);
+        $count = 0;
+
+        $subscription->billings()
+            ->whereNull('service_order_id')
+            ->whereIn('status', [BillingStatus::PENDING->value, BillingStatus::AWAITING_PAYMENT->value])
+            ->whereDate('due_at', '>=', now()->toDateString())
+            ->where('amount_cents', '!=', $amount)
+            ->orderBy('due_at')
+            ->get()
+            ->each(function (FinanceBilling $billing) use ($amount, $actor, &$count): void {
+                $this->update($billing, [
+                    'amount_cents' => $amount,
+                    'discount_cents' => min((int) $billing->discount_cents, $amount),
+                ], $actor);
+                $count++;
+            });
+
+        return $count;
+    }
+
     public function markOverdue(): int
     {
         $today = now()->toDateString();

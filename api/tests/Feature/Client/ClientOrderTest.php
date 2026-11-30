@@ -221,8 +221,44 @@ class ClientOrderTest extends TestCase
         $this->assertSame(1, FinanceSubscription::query()->where('client_id', $client->getKey())->count());
         $this->assertSame(20000, FinanceSubscription::query()->where('client_id', $client->getKey())->value('plan_price_cents'));
 
-        // As cobranças iniciais são geradas apenas na criação do pedido.
+        // As cobranças iniciais são geradas apenas na criação do pedido e as
+        // que ainda vão vencer passam a usar o novo total.
         $this->assertSame(2, FinanceBilling::query()->count());
+        $this->assertSame([20000, 20000], FinanceBilling::query()->orderBy('due_at')->pluck('amount_cents')->all());
+    }
+
+    public function test_updating_order_keeps_overdue_billings_amount(): void
+    {
+        [, $tenant] = $this->createOperationalChild();
+        $client = Client::factory()->for($tenant)->create();
+        $plan = FinancePlan::factory()->forTenant($tenant)->perVehicle()->create(['amount_cents' => 10000]);
+        $first = Vehicle::factory()->forClient($client)->create();
+        $second = Vehicle::factory()->forClient($client)->create();
+
+        Sanctum::actingAs($this->createAdmin($tenant));
+
+        $this->putJson("/api/clients/{$client->uuid}/order", [
+            'plan_id' => $plan->uuid,
+            'vehicle_ids' => [$first->uuid],
+        ])->assertOk();
+
+        $subscription = FinanceSubscription::query()->where('client_id', $client->getKey())->firstOrFail();
+        $overdue = FinanceBilling::factory()->forSubscription($subscription)->create([
+            'status' => BillingStatus::OVERDUE,
+            'amount_cents' => 10000,
+            'due_at' => now()->subDays(5)->toDateString(),
+        ]);
+
+        $this->putJson("/api/clients/{$client->uuid}/order", [
+            'plan_id' => $plan->uuid,
+            'vehicle_ids' => [$first->uuid, $second->uuid],
+        ])->assertOk();
+
+        $this->assertSame(10000, $overdue->fresh()->amount_cents);
+        $this->assertSame(
+            2,
+            FinanceBilling::query()->where('subscription_id', $subscription->getKey())->where('amount_cents', 20000)->count(),
+        );
     }
 
     public function test_per_vehicle_plan_cannot_be_assigned_without_order(): void
