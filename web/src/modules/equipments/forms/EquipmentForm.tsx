@@ -98,6 +98,11 @@ export function EquipmentForm({
   const canReadStocks = can(Permission.STOCK_READ)
 
   const handleSubmit = async (values: EquipmentFormValues) => {
+    if (canViewDetails && !values.model) {
+      form.setError('model', { message: 'Selecione o modelo do equipamento' })
+      return
+    }
+
     const payload: EquipmentPayload = {
       ...(canViewDetails
         ? {
@@ -157,7 +162,9 @@ export function EquipmentForm({
                   />
                   <SearchSelectField
                     name="model"
-                    label="Modelo"
+                    label="MODELO"
+                    required
+                    className="[&_label]:font-semibold [&_label]:text-danger"
                     placeholder="Buscar modelo..."
                     emptyMessage="Nenhum modelo encontrado"
                     loadOptions={loadModelOptions}

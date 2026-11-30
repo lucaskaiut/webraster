@@ -469,8 +469,8 @@ function VehicleFormFields({
               <>
                 <SearchSelectField
                   name="equipment_id"
-                  label="Equipamento"
-                  className="sm:col-span-2"
+                  label="EQUIPAMENTO"
+                  className="sm:col-span-2 [&_label]:font-semibold [&_label]:text-danger"
                   placeholder={
                     canViewEquipmentDetails ? 'Buscar por IMEI...' : 'Buscar equipamento...'
                   }

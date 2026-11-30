@@ -209,7 +209,7 @@ export default function VehicleEditPage() {
 
             <Card>
               <CardHeader
-                title="Equipamento"
+                title={<span className="font-semibold text-danger">EQUIPAMENTO</span>}
                 description="Associe, troque ou remova o rastreador deste veículo."
               />
               <CardContent className="space-y-4">
@@ -248,7 +248,8 @@ export default function VehicleEditPage() {
                     <form onSubmit={submitAssignment} className="space-y-4">
                       <SearchSelectField
                         name="equipment_id"
-                        label={hasEquipment ? 'Novo equipamento' : 'Equipamento disponível'}
+                        label={hasEquipment ? 'NOVO EQUIPAMENTO' : 'EQUIPAMENTO DISPONÍVEL'}
+                        className="[&_label]:font-semibold [&_label]:text-danger"
                         required
                         placeholder={
                           canViewEquipmentDetails ? 'Buscar por IMEI...' : 'Buscar equipamento...'
