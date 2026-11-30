@@ -2,6 +2,7 @@
 
 namespace App\Modules\Finance\Http\Controllers;
 
+use App\Modules\Client\Models\Client;
 use App\Modules\Finance\Enums\PaymentMethod;
 use App\Modules\Finance\Http\Requests\ChargeFinanceBillingRequest;
 use App\Modules\Finance\Http\Requests\GenerateFinanceBillingRequest;
@@ -61,6 +62,23 @@ class FinanceBillingController extends ApiController
         $this->authorize('create', FinanceBilling::class);
 
         $data = $request->validated();
+
+        if (empty($data['subscription_id'])) {
+            $client = Client::query()->findOrFail($data['client_id']);
+            $this->authorize('view', $client);
+
+            $billing = $this->service->generateStandalone(
+                $client,
+                (int) $data['amount_cents'],
+                (string) $data['due_at'],
+                (string) $data['description'],
+                (int) ($data['discount_cents'] ?? 0),
+                $request->user(),
+            );
+
+            return $this->created(FinanceBillingResource::make($billing), 'Cobrança gerada.');
+        }
+
         $subscription = FinanceSubscription::query()->findOrFail($data['subscription_id']);
         $due = isset($data['due_at']) ? Carbon::parse($data['due_at']) : null;
 

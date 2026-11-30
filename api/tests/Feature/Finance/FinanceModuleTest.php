@@ -919,6 +919,55 @@ class FinanceModuleTest extends TestCase
             && str_ends_with($request->url(), '/payments/pay_open'));
     }
 
+    public function test_generates_standalone_billing_visible_in_client_portal(): void
+    {
+        [, $tenant] = $this->createOperationalChild();
+        $client = Client::factory()->for($tenant)->create();
+        $portalUser = $this->createClient($tenant, ['client_id' => $client->getKey()]);
+        Sanctum::actingAs($this->createAdmin($tenant));
+
+        $due = now()->addDays(7)->toDateString();
+
+        $id = $this->postJson('/api/finance/billings', [
+            'client_id' => $client->uuid,
+            'amount_cents' => 15000,
+            'discount_cents' => 1000,
+            'due_at' => $due,
+            'description' => 'Taxa de instalação',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.amount_cents', 15000)
+            ->assertJsonPath('data.discount_cents', 1000)
+            ->assertJsonPath('data.status', 'pending')
+            ->assertJsonPath('data.due_at', $due)
+            ->assertJsonPath('data.description', 'Taxa de instalação')
+            ->json('data.id');
+
+        $this->assertDatabaseHas('finance_billings', [
+            'uuid' => $id,
+            'client_id' => $client->getKey(),
+            'subscription_id' => null,
+            'service_order_id' => null,
+        ]);
+
+        Sanctum::actingAs($portalUser);
+
+        $this->getJson('/api/finance/portal/billings')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $id);
+    }
+
+    public function test_standalone_billing_requires_amount_and_description(): void
+    {
+        [, $tenant] = $this->createOperationalChild();
+        $client = Client::factory()->for($tenant)->create();
+        Sanctum::actingAs($this->createAdmin($tenant));
+
+        $this->postJson('/api/finance/billings', ['client_id' => $client->uuid])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['amount_cents', 'due_at', 'description']);
+    }
+
     public function test_paid_billing_cannot_be_updated(): void
     {
         [, $tenant] = $this->createOperationalChild();

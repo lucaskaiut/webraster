@@ -87,6 +87,53 @@ class FinanceBillingService
     }
 
     /**
+     * Gera uma cobrança avulsa para o cliente, sem assinatura nem OS
+     * (ex.: taxa de instalação, reposição de equipamento).
+     */
+    public function generateStandalone(
+        Client $client,
+        int $amountCents,
+        CarbonInterface|string $dueDate,
+        string $description,
+        int $discountCents = 0,
+        ?User $actor = null,
+    ): FinanceBilling {
+        $due = CarbonImmutable::parse($dueDate)->startOfDay();
+
+        if ($discountCents > $amountCents) {
+            throw ValidationException::withMessages([
+                'discount_cents' => ['O desconto não pode ser maior que o valor da cobrança.'],
+            ]);
+        }
+
+        $billing = DB::transaction(function () use ($client, $amountCents, $due, $description, $discountCents, $actor) {
+            $status = $due->lessThan(CarbonImmutable::today()) ? BillingStatus::OVERDUE : BillingStatus::PENDING;
+
+            $billing = FinanceBilling::query()->create([
+                'number' => $this->nextNumber((int) ($client->tenant_id ?: TenantContext::tenantId())),
+                'subscription_id' => null,
+                'service_order_id' => null,
+                'client_id' => $client->getKey(),
+                'status' => $status,
+                'amount_cents' => $amountCents,
+                'discount_cents' => $discountCents,
+                'fine_cents' => 0,
+                'interest_cents' => 0,
+                'due_at' => $due->toDateString(),
+                'description' => Str::limit($description, 255, ''),
+            ]);
+
+            $this->recordEvent($billing, 'created', null, $status, ['standalone' => true], $actor);
+
+            return $billing;
+        });
+
+        event(new InvoiceCreated($billing));
+
+        return $billing->load(['client']);
+    }
+
+    /**
      * Gera uma cobrança avulsa a partir dos serviços realizados em uma OS.
      */
     public function generateForServiceOrder(ServiceOrder $order, ?CarbonInterface $dueDate = null): FinanceBilling
