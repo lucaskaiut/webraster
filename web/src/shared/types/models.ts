@@ -616,6 +616,7 @@ export interface CommandReportRow {
   command_label: string
   requested_at: string | null
   user: string | null
+  ip_address: string | null
   status: string | null
   status_label: string
 }

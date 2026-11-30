@@ -19,6 +19,8 @@ export interface DeviceCommandLog {
   requested_at: string | null
   executed_at: string | null
   response: Record<string, unknown> | null
+  user?: { id: string; name: string } | null
+  ip_address?: string | null
 }
 
 export const deviceCommandsService = {

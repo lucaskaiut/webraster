@@ -61,6 +61,12 @@ export function DeviceCommandHistory({ deviceId }: { deviceId: string }) {
                   ? ` · Executado em ${formatDateTimeWithSeconds(log.executed_at)}`
                   : ''}
               </p>
+              {(log.user || log.ip_address) && (
+                <p className="mt-0.5 text-xs text-muted">
+                  Enviado por {log.user?.name ?? 'sistema'}
+                  {log.ip_address ? ` · IP ${log.ip_address}` : ''}
+                </p>
+              )}
               {data && <p className="mt-0.5 truncate text-xs text-muted">Dados: {data}</p>}
             </div>
             <Badge variant={status.variant}>{status.label}</Badge>

@@ -113,6 +113,7 @@ const COMMAND_COLUMNS: Array<Column<CommandReportRow>> = [
     render: (row) => formatDateTime(row.requested_at),
   },
   { key: 'user', header: 'Usuário', render: (row) => row.user ?? '—' },
+  { key: 'ip_address', header: 'IP', render: (row) => row.ip_address ?? '—' },
   { key: 'status_label', header: 'Situação do envio', render: (row) => row.status_label },
 ]
 
@@ -577,6 +578,7 @@ function buildCommandsReportHtml(rows: CommandReportRow[], showEquipment = true)
     'Comando',
     'Data do evento',
     'Usuário',
+    'IP',
     'Situação',
   ]
   const headerCells = labels.map((label) => `<th>${escapeHtml(label)}</th>`).join('')
@@ -590,6 +592,7 @@ function buildCommandsReportHtml(rows: CommandReportRow[], showEquipment = true)
         <td>${escapeHtml(row.command_label)}</td>
         <td>${escapeHtml(formatDateTime(row.requested_at))}</td>
         <td>${escapeHtml(row.user)}</td>
+        <td>${escapeHtml(row.ip_address)}</td>
         <td>${escapeHtml(row.status_label)}</td>
       </tr>`,
     )
