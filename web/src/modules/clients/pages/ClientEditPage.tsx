@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { UserX } from 'lucide-react'
 import {
+  Badge,
   ButtonLink,
   Card,
   CardContent,
@@ -114,6 +115,9 @@ export default function ClientEditPage() {
           { label: 'Clientes', to: '/clients' },
           { label: 'Editar' },
         ]}
+        actions={
+          query.data?.is_delinquent ? <Badge variant="danger">Inadimplente</Badge> : undefined
+        }
       />
 
       <PageContent className="space-y-6">

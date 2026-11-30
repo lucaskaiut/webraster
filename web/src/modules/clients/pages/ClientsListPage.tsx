@@ -113,11 +113,14 @@ export default function ClientsListPage() {
       key: 'is_active',
       header: 'Status',
       sortable: true,
-      render: (client) => (
-        <Badge variant={client.is_active ? 'success' : 'neutral'}>
-          {client.is_active ? 'Ativo' : 'Inativo'}
-        </Badge>
-      ),
+      render: (client) =>
+        !client.is_active ? (
+          <Badge variant="neutral">Inativo</Badge>
+        ) : client.is_delinquent ? (
+          <Badge variant="danger">Inadimplente</Badge>
+        ) : (
+          <Badge variant="success">Ativo</Badge>
+        ),
     },
     {
       key: 'created_at',
