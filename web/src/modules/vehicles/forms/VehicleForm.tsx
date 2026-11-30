@@ -36,7 +36,7 @@ import {
   vehicleSchema,
   type VehicleFormValues,
 } from '../schemas/vehicle.schema'
-import { DEFAULT_VEHICLE_TYPE, vehicleTypeOptions } from '../lib/vehicle-types'
+import { vehicleTypeOptions } from '../lib/vehicle-types'
 import { loadAvailableEquipments } from '../lib/load-available-equipments'
 
 interface VehicleFormProps {
@@ -205,7 +205,8 @@ function VehicleFormFields({
       model: '',
       color: '',
       year: '',
-      vehicle_type: String(DEFAULT_VEHICLE_TYPE),
+      // Sem padrão: o tipo define o ícone no mapa, então precisa ser escolhido.
+      vehicle_type: '',
       transmission: '',
       odometer: '',
       max_speed_kmh: '',
@@ -401,7 +402,8 @@ function VehicleFormFields({
             <TextField name="year" label="Ano" type="number" placeholder="2024" loading={plateLoading} />
             <SelectField
               name="vehicle_type"
-              label="Tipo de veículo"
+              label="TIPO DE VEÍCULO"
+              className="[&_label]:font-semibold [&_label]:text-danger"
               required
               placeholder="Selecione"
               options={vehicleTypeOptions}
