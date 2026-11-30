@@ -38,7 +38,7 @@ class DeviceCommandService
     public function history(Equipment $equipment, int $limit = 50): Collection
     {
         return DeviceCommandLog::query()
-            ->with(['vehicle', 'equipment'])
+            ->with(['vehicle', 'equipment', 'user'])
             ->where('equipment_id', $equipment->getKey())
             ->orderByDesc('requested_at')
             ->orderByDesc('id')
@@ -79,6 +79,7 @@ class DeviceCommandService
             'service_order_id' => $serviceOrder?->getKey(),
             'traccar_device_id' => $traccarDeviceId,
             'user_id' => $user->getKey(),
+            'ip_address' => $this->requestIp(),
             'command_type' => $type,
             'payload' => $payload,
             'status' => DeviceCommandStatus::PENDING,
@@ -125,7 +126,20 @@ class DeviceCommandService
             }
         }
 
-        return $log->fresh() ?? $log;
+        return $log->fresh(['user']) ?? $log;
+    }
+
+    /**
+     * IP de quem disparou o comando; comandos enviados por rotinas internas
+     * (fila, agendador) não têm requisição de origem.
+     */
+    private function requestIp(): ?string
+    {
+        if (app()->runningInConsole() && ! app()->runningUnitTests()) {
+            return null;
+        }
+
+        return request()->ip();
     }
 
     private function resolveTraccarDeviceId(Equipment $equipment): int

@@ -28,6 +28,7 @@ class DeviceCommandLog extends Model
         'service_order_id',
         'traccar_device_id',
         'user_id',
+        'ip_address',
         'command_type',
         'payload',
         'status',

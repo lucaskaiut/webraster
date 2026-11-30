@@ -90,17 +90,21 @@ class DeviceCommandTest extends TestCase
 
         Sanctum::actingAs($admin);
 
-        $this->postJson("/api/devices/{$equipment->uuid}/commands", [
-            'type' => 'engineStop',
-            'attributes' => [],
-        ])
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7'])
+            ->postJson("/api/devices/{$equipment->uuid}/commands", [
+                'type' => 'engineStop',
+                'attributes' => [],
+            ])
             ->assertOk()
             ->assertJsonPath('data.command_type', 'engineStop')
-            ->assertJsonPath('data.status', 'success');
+            ->assertJsonPath('data.status', 'success')
+            ->assertJsonPath('data.user.name', $admin->name)
+            ->assertJsonPath('data.ip_address', '203.0.113.7');
 
         $this->assertDatabaseHas('device_command_logs', [
             'equipment_id' => $equipment->getKey(),
             'user_id' => $admin->getKey(),
+            'ip_address' => '203.0.113.7',
             'command_type' => 'engineStop',
             'status' => DeviceCommandStatus::SUCCESS->value,
             'traccar_device_id' => 42,

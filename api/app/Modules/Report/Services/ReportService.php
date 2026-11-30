@@ -118,6 +118,7 @@ class ReportService
                 'Comando',
                 'Data do evento',
                 'Usuário',
+                'IP',
                 'Situação do envio',
             ], null, 'A1');
 
@@ -130,7 +131,7 @@ class ReportService
 
             $sheet->getStyle('A1:F1')->getFont()->setBold(true);
 
-            foreach (range('A', 'F') as $column) {
+            foreach (range('A', 'G') as $column) {
                 $sheet->getColumnDimension($column)->setAutoSize(true);
             }
 
@@ -1020,6 +1021,7 @@ class ReportService
             'command_label' => $this->commandLabel($log->command_type),
             'requested_at' => $log->requested_at?->toIso8601String(),
             'user' => $log->user?->name,
+            'ip_address' => ClientAuthorization::isRestricted() ? null : $log->ip_address,
             'status' => $log->status?->value,
             'status_label' => $this->statusLabel($log->status),
         ];
@@ -1036,6 +1038,7 @@ class ReportService
             $this->commandLabel($log->command_type),
             $log->requested_at?->format('d/m/Y H:i:s') ?? '—',
             $log->user?->name ?? '—',
+            ClientAuthorization::isRestricted() ? '—' : ($log->ip_address ?? '—'),
             $this->statusLabel($log->status),
         ];
     }

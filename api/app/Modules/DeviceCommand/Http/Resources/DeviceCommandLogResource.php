@@ -2,6 +2,7 @@
 
 namespace App\Modules\DeviceCommand\Http\Resources;
 
+use App\Modules\Client\Support\ClientAuthorization;
 use App\Modules\DeviceCommand\Models\DeviceCommandLog;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -26,6 +27,11 @@ class DeviceCommandLogResource extends JsonResource
             'response' => $this->response,
             'vehicle_id' => $this->vehicle?->uuid,
             'equipment_id' => $this->equipment?->uuid,
+            'user' => $this->whenLoaded('user', fn () => $this->user ? [
+                'id' => $this->user->uuid,
+                'name' => $this->user->name,
+            ] : null),
+            'ip_address' => ClientAuthorization::isRestricted() ? null : $this->ip_address,
             'created_at' => $this->created_at?->toIso8601String(),
         ];
     }
