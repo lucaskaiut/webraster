@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { Car } from 'lucide-react'
 import {
   Badge,
@@ -27,8 +27,10 @@ import { VehicleForm } from '../forms/VehicleForm'
 import { VehicleImagesCard } from '../components/VehicleImagesCard'
 import { DEFAULT_VEHICLE_TYPE, vehicleTypeIcon, vehicleTypeLabel } from '../lib/vehicle-types'
 import {
+  useAddRedundancy,
   useInstallEquipment,
   useRemoveEquipment,
+  useRemoveRedundancy,
   useSwapEquipment,
   useUpdateVehicle,
   useVehicleHistoryQuery,
@@ -68,9 +70,26 @@ export default function VehicleEditPage() {
   const install = useInstallEquipment(id ?? '')
   const remove = useRemoveEquipment(id ?? '')
   const swap = useSwapEquipment(id ?? '')
+  const addRedundancy = useAddRedundancy(id ?? '')
+  const removeRedundancy = useRemoveRedundancy(id ?? '')
 
   const assignmentForm = useForm({
     defaultValues: { equipment_id: '', notes: '' },
+  })
+
+  const redundancyForm = useForm({
+    defaultValues: { equipment_id: '', notes: '' },
+  })
+
+  const submitRedundancy = redundancyForm.handleSubmit(async (values) => {
+    if (!values.equipment_id) return
+
+    await addRedundancy.mutateAsync({
+      equipment_id: values.equipment_id,
+      notes: values.notes || null,
+    })
+
+    redundancyForm.reset({ equipment_id: '', notes: '' })
   })
 
   const vehicle = query.data
@@ -150,6 +169,17 @@ export default function VehicleEditPage() {
                     <p className="truncate text-[13px] text-muted">
                       Cliente: {vehicle.client?.name ?? 'Não informado'}
                     </p>
+                    {vehicle.is_redundancy && vehicle.primary_vehicle_id && (
+                      <p className="text-[13px] text-muted">
+                        Redundância de outro rastreador deste veículo.{' '}
+                        <Link
+                          to={`/vehicles/${vehicle.primary_vehicle_id}/edit`}
+                          className="font-medium text-primary hover:underline"
+                        >
+                          Abrir veículo principal
+                        </Link>
+                      </p>
+                    )}
                     <p className="truncate text-[13px] text-muted">
                       Cadastrado em {formatDateTime(vehicle.created_at)}
                     </p>
@@ -159,6 +189,8 @@ export default function VehicleEditPage() {
             </Card>
 
             <VehicleForm
+              // Navegar entre o principal e a redundância reaproveita a página.
+              key={vehicle.id}
               mode="edit"
               defaultValues={{
                 client_id: vehicle.client_id,
@@ -277,6 +309,98 @@ export default function VehicleEditPage() {
                 )}
               </CardContent>
             </Card>
+
+            {!vehicle.is_redundancy && (
+              <Card>
+                <CardHeader
+                  title={<span className="font-semibold text-danger">REDUNDÂNCIA</span>}
+                  description="Outros rastreadores instalados no mesmo veículo. Cada um tem a própria posição, e todos aparecem ao buscar o veículo."
+                />
+                <CardContent className="space-y-4">
+                  {(vehicle.redundancies?.length ?? 0) === 0 ? (
+                    <p className="text-sm text-muted">Nenhuma redundância cadastrada.</p>
+                  ) : (
+                    <ul className="space-y-2">
+                      {(vehicle.redundancies ?? []).map((redundancy) => (
+                        <li
+                          key={redundancy.id}
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface-2 px-4 py-3"
+                        >
+                          <div>
+                            <p className="font-medium text-foreground">
+                              {canViewEquipmentDetails
+                                ? (redundancy.equipment?.imei ?? 'Rastreador')
+                                : 'Rastreador'}
+                            </p>
+                            <p className="text-sm text-muted">
+                              {canViewEquipmentDetails
+                                ? [redundancy.equipment?.model, redundancy.equipment?.carrier]
+                                    .filter(Boolean)
+                                    .join(' · ') || 'Redundância'
+                                : 'Redundância'}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <ButtonLink
+                              to={`/vehicles/${redundancy.id}/edit`}
+                              variant="secondary"
+                            >
+                              Abrir
+                            </ButtonLink>
+                            <Can permission={Permission.VEHICLE_UPDATE}>
+                              <Button
+                                variant="secondary"
+                                loading={
+                                  removeRedundancy.isPending &&
+                                  removeRedundancy.variables === redundancy.id
+                                }
+                                onClick={() => {
+                                  if (
+                                    window.confirm(
+                                      'Remover esta redundância? O rastreador volta para o estoque.',
+                                    )
+                                  ) {
+                                    removeRedundancy.mutate(redundancy.id)
+                                  }
+                                }}
+                              >
+                                Remover
+                              </Button>
+                            </Can>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  <Can permission={Permission.VEHICLE_UPDATE}>
+                    <FormProvider {...redundancyForm}>
+                      <form onSubmit={submitRedundancy} className="space-y-4">
+                        <SearchSelectField
+                          name="equipment_id"
+                          label="NOVO RASTREADOR DE REDUNDÂNCIA"
+                          className="[&_label]:font-semibold [&_label]:text-danger"
+                          required
+                          placeholder={
+                            canViewEquipmentDetails
+                              ? 'Buscar por IMEI...'
+                              : 'Buscar equipamento...'
+                          }
+                          emptyMessage="Nenhum equipamento disponível"
+                          loadOptions={loadAvailableEquipments}
+                        />
+                        <TextField name="notes" label="Observações" />
+                        <div className="flex justify-end">
+                          <Button type="submit" loading={addRedundancy.isPending}>
+                            Adicionar redundância
+                          </Button>
+                        </div>
+                      </form>
+                    </FormProvider>
+                  </Can>
+                </CardContent>
+              </Card>
+            )}
 
             <Card>
               <CardHeader

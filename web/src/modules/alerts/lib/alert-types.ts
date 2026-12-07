@@ -125,6 +125,7 @@ export const ALERT_TYPE_LABELS: Record<string, string> = {
   jamming: 'Jamming',
   geofence: 'Entrada e saída de cerca',
   device_alarm: 'Alarme do dispositivo',
+  anchor: 'Violação da ancoragem',
 }
 
 export const ALERT_SEVERITY_LABELS: Record<string, string> = {

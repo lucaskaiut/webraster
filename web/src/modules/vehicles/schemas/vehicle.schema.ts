@@ -48,6 +48,8 @@ export const vehicleSchema = z.object({
   alert_configs: z.array(vehicleAlertConfigSchema),
   equipment_id: z.string(),
   equipment_notes: z.string(),
+  /** Segundo rastreador no mesmo veículo (cria a redundância). */
+  redundancy_equipment_id: z.string(),
 })
 
 export type VehicleFormValues = z.infer<typeof vehicleSchema>

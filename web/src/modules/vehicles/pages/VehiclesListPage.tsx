@@ -165,7 +165,10 @@ export default function VehiclesListPage() {
       sortable: true,
       render: (vehicle) => (
         <div className="min-w-0">
-          <p className="truncate font-medium text-foreground">{vehicle.plate}</p>
+          <p className="flex items-center gap-2 truncate font-medium text-foreground">
+            {vehicle.plate}
+            {vehicle.is_redundancy && <Badge variant="secondary">Redundância</Badge>}
+          </p>
           <p className="truncate text-[13px] text-muted">
             {[vehicle.brand, vehicle.model].filter(Boolean).join(' ') || '—'}
           </p>

@@ -563,6 +563,12 @@ export interface Vehicle {
   equipment?: Equipment | null
   images?: VehicleImage[]
   alert_configs?: AlertConfig[]
+  /** Redundância: clone do veículo com outro rastreador. */
+  is_redundancy?: boolean
+  /** Veículo principal, quando este registro é uma redundância. */
+  primary_vehicle_id?: string | null
+  /** Redundâncias (outros rastreadores) do veículo. */
+  redundancies?: VehicleRedundancy[]
   plate: string
   chassis: string | null
   renavam: string | null
@@ -591,6 +597,11 @@ export interface Vehicle {
   is_active: boolean
   created_at: string | null
   updated_at: string | null
+}
+
+export interface VehicleRedundancy {
+  id: string
+  equipment: Equipment | null
 }
 
 export type VehicleTransmission = 'manual' | 'automatic' | 'automated'

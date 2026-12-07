@@ -171,3 +171,27 @@ export function useRemoveVehicleImage(vehicleId: string) {
     },
   })
 }
+
+export function useAddRedundancy(vehicleId: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (payload: AssignmentPayload) => vehiclesService.addRedundancy(vehicleId, payload),
+    onSuccess: () => {
+      invalidateFleet(queryClient, vehicleId)
+      toast.success('Redundância cadastrada', 'O segundo rastreador foi vinculado ao veículo.')
+    },
+  })
+}
+
+export function useRemoveRedundancy(vehicleId: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (redundancyId: string) => vehiclesService.removeRedundancy(vehicleId, redundancyId),
+    onSuccess: () => {
+      invalidateFleet(queryClient, vehicleId)
+      toast.success('Redundância removida', 'O rastreador voltou para o estoque.')
+    },
+  })
+}

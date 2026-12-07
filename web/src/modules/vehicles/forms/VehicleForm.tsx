@@ -226,6 +226,7 @@ function VehicleFormFields({
       is_active: true,
       equipment_id: '',
       equipment_notes: '',
+      redundancy_equipment_id: '',
       ...defaultValues,
       alert_configs:
         defaultValues?.alert_configs ?? tenantAlertConfigs ?? defaultVehicleAlertConfigs(),
@@ -315,6 +316,9 @@ function VehicleFormFields({
             equipment_notes: values.equipment_notes || null,
           }
         : {}),
+      ...(mode === 'create' && values.redundancy_equipment_id
+        ? { redundancy_equipment_id: values.redundancy_equipment_id }
+        : {}),
     }
 
     try {
@@ -332,6 +336,7 @@ function VehicleFormFields({
           year: '',
           equipment_id: '',
           equipment_notes: '',
+          redundancy_equipment_id: '',
           ...(fixedClientId ? { client_id: fixedClientId } : { client_id: '' }),
         })
       }
@@ -484,6 +489,17 @@ function VehicleFormFields({
                   name="equipment_notes"
                   label="Observações da instalação"
                   className="sm:col-span-2"
+                />
+                <SearchSelectField
+                  name="redundancy_equipment_id"
+                  label="REDUNDÂNCIA"
+                  className="sm:col-span-2 [&_label]:font-semibold [&_label]:text-danger"
+                  placeholder={
+                    canViewEquipmentDetails ? 'Buscar por IMEI...' : 'Buscar equipamento...'
+                  }
+                  emptyMessage="Nenhum equipamento disponível"
+                  loadOptions={loadAvailableEquipments}
+                  hint="Opcional. Segundo rastreador instalado no mesmo veículo. Cada equipamento tem a própria posição, e os dois aparecem ao buscar o veículo."
                 />
               </>
             )}

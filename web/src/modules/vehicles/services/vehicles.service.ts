@@ -58,6 +58,8 @@ export interface VehiclePayload {
   alert_configs?: VehicleAlertConfigPayload[]
   equipment_id?: string | null
   equipment_notes?: string | null
+  /** Segundo rastreador no mesmo veículo (somente no cadastro). */
+  redundancy_equipment_id?: string | null
 }
 
 export interface AssignmentPayload {
@@ -142,6 +144,17 @@ export const vehiclesService = {
     )
 
     return response.data.data
+  },
+
+  /** Cadastra um segundo rastreador no veículo (clone com outro equipamento). */
+  async addRedundancy(id: string, payload: AssignmentPayload): Promise<Vehicle> {
+    const response = await http.post<ApiResponse<Vehicle>>(`/vehicles/${id}/redundancies`, payload)
+
+    return response.data.data
+  },
+
+  async removeRedundancy(id: string, redundancyId: string): Promise<void> {
+    await http.delete(`/vehicles/${id}/redundancies/${redundancyId}`)
   },
 
   async addImage(id: string, path: string): Promise<VehicleImage> {
