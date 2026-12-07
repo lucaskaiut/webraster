@@ -36,6 +36,7 @@ class LiveTrackingItemResource extends JsonResource
             'color' => $vehicle->color,
             'year' => $vehicle->year,
             'vehicle_type' => $vehicle->vehicle_type ? (int) $vehicle->vehicle_type : null,
+            'is_redundancy' => $vehicle->primary_vehicle_id !== null,
             'client_id' => $vehicle->client?->uuid,
             'client' => $vehicle->relationLoaded('client')
                 ? ClientResource::make($vehicle->client)

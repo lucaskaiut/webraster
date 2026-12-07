@@ -30,8 +30,11 @@ class StoreVehicleRequest extends FormRequest
                 'required',
                 'string',
                 'max:10',
+                // Redundâncias repetem a placa do veículo principal.
                 Rule::unique('vehicles', 'plate')->where(
-                    fn ($query) => $query->where('tenant_id', TenantContext::tenantId())->whereNull('deleted_at'),
+                    fn ($query) => $query->where('tenant_id', TenantContext::tenantId())
+                        ->whereNull('deleted_at')
+                        ->whereNull('primary_vehicle_id'),
                 ),
             ],
             'chassis' => ['nullable', 'string', 'max:30'],
@@ -72,6 +75,12 @@ class StoreVehicleRequest extends FormRequest
             'alert_configs.*.alarm_code' => ['sometimes', 'nullable', 'string', 'max:40'],
             'equipment_id' => ['nullable', 'integer', Rule::exists('equipments', 'id')->whereNull('deleted_at')],
             'equipment_notes' => ['nullable', 'string', 'max:5000'],
+            'redundancy_equipment_id' => [
+                'nullable',
+                'integer',
+                'different:equipment_id',
+                Rule::exists('equipments', 'id')->whereNull('deleted_at'),
+            ],
         ];
     }
 
@@ -131,6 +140,11 @@ class StoreVehicleRequest extends FormRequest
         if ($this->filled('equipment_id') && ! is_numeric($this->input('equipment_id'))) {
             $equipment = Equipment::query()->where('uuid', $this->input('equipment_id'))->first();
             $input['equipment_id'] = $equipment?->getKey();
+        }
+
+        if ($this->filled('redundancy_equipment_id') && ! is_numeric($this->input('redundancy_equipment_id'))) {
+            $equipment = Equipment::query()->where('uuid', $this->input('redundancy_equipment_id'))->first();
+            $input['redundancy_equipment_id'] = $equipment?->getKey();
         }
 
         if ($input !== []) {

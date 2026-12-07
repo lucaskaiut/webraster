@@ -11,6 +11,7 @@ use App\Modules\Tenant\Models\Concerns\BelongsToTenant;
 use Database\Factories\VehicleFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -27,6 +28,7 @@ class Vehicle extends Model
 
     protected $fillable = [
         'client_id',
+        'primary_vehicle_id',
         'plate',
         'chassis',
         'renavam',
@@ -73,6 +75,29 @@ class Vehicle extends Model
     public function equipment(): HasOne
     {
         return $this->hasOne(Equipment::class);
+    }
+
+    /** Veículo principal, quando este registro é uma redundância (clone). */
+    public function primaryVehicle(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'primary_vehicle_id');
+    }
+
+    /** Redundâncias (clones com outro rastreador) deste veículo. */
+    public function redundancies(): HasMany
+    {
+        return $this->hasMany(self::class, 'primary_vehicle_id')->orderBy('id');
+    }
+
+    public function isRedundancy(): bool
+    {
+        return $this->primary_vehicle_id !== null;
+    }
+
+    /** Id do veículo principal do grupo (ele mesmo quando não é redundância). */
+    public function groupPrimaryId(): int
+    {
+        return (int) ($this->primary_vehicle_id ?? $this->getKey());
     }
 
     public function driver(): HasOne

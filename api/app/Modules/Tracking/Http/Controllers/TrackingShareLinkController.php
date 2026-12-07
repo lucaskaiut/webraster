@@ -22,6 +22,11 @@ class TrackingShareLinkController extends ApiController
         return $this->success([
             'id' => $link->uuid,
             'token' => $token,
+            // URL pública pronta (o app não conhece o domínio do painel).
+            'url' => rtrim(
+                $link->tenant?->domainUrl() ?? (string) config('app.frontend_url'),
+                '/',
+            ).'/acompanhar/'.$token,
             'expires_at' => $link->expires_at->toIso8601String(),
             'vehicles' => $link->vehicles->map(fn ($vehicle) => [
                 'id' => $vehicle->uuid,

@@ -3,6 +3,7 @@
 namespace App\Modules\Alert\Services;
 
 use App\Modules\Alert\Services\Rules\AlertRule;
+use App\Modules\Alert\Services\Rules\AnchorAlertRule;
 use App\Modules\Alert\Services\Rules\BatteryAlertRule;
 use App\Modules\Alert\Services\Rules\BatteryTamperAlertRule;
 use App\Modules\Alert\Services\Rules\DeviceAlarmAlertRule;
@@ -30,8 +31,9 @@ class AlertEngine
         JammingAlertRule $jamming,
         DeviceAlarmAlertRule $deviceAlarm,
         GeofenceAlertRule $geofence,
+        AnchorAlertRule $anchor,
     ) {
-        $this->rules = [$speed, $ignition, $sos, $battery, $batteryTamper, $jamming, $deviceAlarm, $geofence];
+        $this->rules = [$speed, $ignition, $sos, $battery, $batteryTamper, $jamming, $deviceAlarm, $geofence, $anchor];
     }
 
     /**

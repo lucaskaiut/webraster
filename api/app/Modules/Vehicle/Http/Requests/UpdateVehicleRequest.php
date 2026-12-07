@@ -34,9 +34,12 @@ class UpdateVehicleRequest extends FormRequest
                 'required',
                 'string',
                 'max:10',
+                // O grupo de redundância (principal + clones) compartilha a placa.
                 Rule::unique('vehicles', 'plate')
-                    ->ignore($vehicle->getKey())
-                    ->where(fn ($query) => $query->where('tenant_id', TenantContext::tenantId())->whereNull('deleted_at')),
+                    ->ignore($vehicle->groupPrimaryId())
+                    ->where(fn ($query) => $query->where('tenant_id', TenantContext::tenantId())
+                        ->whereNull('deleted_at')
+                        ->whereNull('primary_vehicle_id')),
             ],
             'chassis' => ['sometimes', 'nullable', 'string', 'max:30'],
             'renavam' => ['sometimes', 'nullable', 'string', 'max:20'],

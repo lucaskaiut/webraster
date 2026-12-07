@@ -16,6 +16,7 @@ use App\Modules\Vehicle\Models\Vehicle;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -301,6 +302,91 @@ class ReportService
             'summary' => $analysis['summary'],
             'trips' => $analysis['trips'],
         ];
+    }
+
+    /**
+     * Resumo por dia dos últimos N dias do veículo (Histórico do app): km
+     * rodados, velocidade máxima, tempo de ignição ligada, consumo estimado e
+     * os trechos de cada dia. Usa só as posições já persistidas.
+     *
+     * @return array<string, mixed>
+     */
+    public function dailySummary(Vehicle $vehicle, int $days, string $timezone): array
+    {
+        $days = min(max($days, 1), 31);
+        $today = CarbonImmutable::now($timezone)->startOfDay();
+        $from = $today->subDays($days - 1);
+
+        $positions = GpsPosition::query()
+            ->where('vehicle_id', $vehicle->getKey())
+            ->whereBetween('recorded_at', [$from->utc(), CarbonImmutable::now()])
+            ->orderBy('recorded_at')
+            ->get(['id', 'vehicle_id', 'latitude', 'longitude', 'recorded_at', 'speed', 'ignition', 'address']);
+
+        $byDay = $positions->groupBy(
+            fn (GpsPosition $position) => $position->recorded_at?->setTimezone($timezone)->toDateString() ?? '',
+        );
+
+        $consumption = $vehicle->average_consumption !== null && (float) $vehicle->average_consumption > 0
+            ? (float) $vehicle->average_consumption
+            : null;
+
+        $summaries = [];
+
+        for ($day = $today; $day->greaterThanOrEqualTo($from); $day = $day->subDay()) {
+            $date = $day->toDateString();
+            $dayPositions = $byDay->get($date, collect())->values();
+            $analysis = $this->analyzeTrips($dayPositions);
+            $distance = (float) $analysis['summary']['total_distance_meters'];
+            $maxSpeed = $dayPositions->max(fn (GpsPosition $position) => (float) ($position->speed ?? 0));
+
+            $summaries[] = [
+                'date' => $date,
+                'distance_meters' => round($distance, 1),
+                'max_speed_kmh' => $maxSpeed !== null ? (int) round($maxSpeed * self::KNOTS_TO_KMH) : 0,
+                'ignition_on_seconds' => (int) $analysis['summary']['total_ignition_on_seconds'],
+                'consumption_liters' => $consumption !== null ? round(($distance / 1000) / $consumption, 1) : null,
+                'positions' => $dayPositions->count(),
+                'trips' => array_map(fn (array $trip) => Arr::except($trip, ['points']), $analysis['trips']),
+            ];
+        }
+
+        $totalDistance = array_sum(array_column($summaries, 'distance_meters'));
+
+        return [
+            'from' => $from->toDateString(),
+            'to' => $today->toDateString(),
+            'timezone' => $timezone,
+            'summary' => [
+                'distance_meters' => round($totalDistance, 1),
+                'max_speed_kmh' => (int) max(array_column($summaries, 'max_speed_kmh') ?: [0]),
+                'ignition_on_seconds' => (int) array_sum(array_column($summaries, 'ignition_on_seconds')),
+                'consumption_liters' => $consumption !== null ? round(($totalDistance / 1000) / $consumption, 1) : null,
+            ],
+            'stopped_since' => $this->stoppedSince($positions)?->toIso8601String(),
+            'days' => $summaries,
+        ];
+    }
+
+    /**
+     * Desde quando o veículo está parado: início da sequência final de
+     * posições paradas. Nulo quando a última posição está em movimento.
+     *
+     * @param  Collection<int, GpsPosition>  $positions
+     */
+    private function stoppedSince(Collection $positions): ?CarbonInterface
+    {
+        $since = null;
+
+        foreach ($positions->reverse() as $position) {
+            if (! $this->isStopped($position, self::STOP_SPEED_THRESHOLD_KMH)) {
+                break;
+            }
+
+            $since = $position->recorded_at;
+        }
+
+        return $since;
     }
 
     /**

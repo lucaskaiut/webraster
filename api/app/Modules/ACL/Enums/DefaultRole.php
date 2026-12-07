@@ -133,6 +133,7 @@ enum DefaultRole: string
                 Permission::CONTRACT_SIGN,
                 Permission::VEHICLE_READ,
                 Permission::TRACKING_READ,
+                Permission::TRACKING_SHARE,
                 Permission::GEOFENCE_READ,
                 Permission::POI_READ,
                 Permission::ALERT_READ,

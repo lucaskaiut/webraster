@@ -16,9 +16,11 @@ use App\Modules\Vehicle\Http\Resources\VehicleResource;
 use App\Modules\Vehicle\Models\Vehicle;
 use App\Modules\Vehicle\Models\VehicleImage;
 use App\Modules\Vehicle\Services\EquipmentAssignmentService;
+use App\Modules\Vehicle\Services\VehicleRedundancyService;
 use App\Modules\Vehicle\Services\VehicleService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -27,6 +29,7 @@ class VehicleController extends ApiController
     public function __construct(
         private readonly VehicleService $service,
         private readonly EquipmentAssignmentService $assignments,
+        private readonly VehicleRedundancyService $redundancies,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -91,7 +94,14 @@ class VehicleController extends ApiController
     {
         $this->authorize('view', $vehicle);
 
-        return $this->success(VehicleResource::make($vehicle->load(['client', 'equipment', 'images', 'alertConfigs'])));
+        return $this->success(VehicleResource::make($vehicle->load([
+            'client',
+            'equipment',
+            'images',
+            'alertConfigs',
+            'primaryVehicle',
+            'redundancies.equipment',
+        ])));
     }
 
     public function store(StoreVehicleRequest $request): JsonResponse
@@ -102,21 +112,33 @@ class VehicleController extends ApiController
         $data = $request->validated();
         $equipmentId = $data['equipment_id'] ?? null;
         $equipmentNotes = $data['equipment_notes'] ?? null;
-        unset($data['equipment_id'], $data['equipment_notes']);
+        $redundancyEquipmentId = $data['redundancy_equipment_id'] ?? null;
+        unset($data['equipment_id'], $data['equipment_notes'], $data['redundancy_equipment_id']);
 
-        $vehicle = $this->service->create($data);
+        $vehicle = DB::transaction(function () use ($data, $equipmentId, $equipmentNotes, $redundancyEquipmentId): Vehicle {
+            $vehicle = $this->service->create($data);
 
-        if ($equipmentId !== null) {
-            $equipment = Equipment::query()->findOrFail((int) $equipmentId);
-            $this->assignments->install(
-                $vehicle->load('equipment'),
-                $equipment,
-                is_string($equipmentNotes) ? $equipmentNotes : null,
-            );
-        }
+            if ($equipmentId !== null) {
+                $equipment = Equipment::query()->findOrFail((int) $equipmentId);
+                $this->assignments->install(
+                    $vehicle->load('equipment'),
+                    $equipment,
+                    is_string($equipmentNotes) ? $equipmentNotes : null,
+                );
+            }
+
+            if ($redundancyEquipmentId !== null) {
+                $this->redundancies->create(
+                    $vehicle,
+                    Equipment::query()->findOrFail((int) $redundancyEquipmentId),
+                );
+            }
+
+            return $vehicle;
+        });
 
         return $this->created(
-            VehicleResource::make($vehicle->fresh()->load(['client', 'equipment', 'alertConfigs'])),
+            VehicleResource::make($vehicle->fresh()->load(['client', 'equipment', 'alertConfigs', 'redundancies.equipment'])),
             'Veículo criado com sucesso.',
         );
     }
@@ -153,6 +175,8 @@ class VehicleController extends ApiController
             'sort_order' => ((int) $vehicle->images()->max('sort_order')) + 1,
         ]);
 
+        $this->redundancies->syncImageAdded($vehicle, $image);
+
         return $this->created(VehicleImageResource::make($image), 'Imagem adicionada com sucesso.');
     }
 
@@ -162,6 +186,7 @@ class VehicleController extends ApiController
 
         abort_unless((int) $image->vehicle_id === (int) $vehicle->getKey(), 404);
 
+        $this->redundancies->syncImageRemoved($vehicle, $image);
         Storage::disk('public')->delete($image->path);
         $image->delete();
 
@@ -227,6 +252,34 @@ class VehicleController extends ApiController
             ],
             'Equipamento trocado com sucesso.',
         );
+    }
+
+    /**
+     * Cadastra um segundo rastreador no veículo (redundância): cria um clone
+     * do veículo com o equipamento informado.
+     */
+    public function storeRedundancy(AssignEquipmentRequest $request, Vehicle $vehicle): JsonResponse
+    {
+        $this->authorize('update', $vehicle);
+
+        $equipment = Equipment::query()->findOrFail($request->validated('equipment_id'));
+        $redundancy = $this->redundancies->create($vehicle, $equipment, $request->validated('notes'));
+
+        return $this->created(
+            VehicleResource::make($redundancy),
+            'Redundância cadastrada com sucesso.',
+        );
+    }
+
+    public function destroyRedundancy(Vehicle $vehicle, Vehicle $redundancy): JsonResponse
+    {
+        $this->authorize('update', $vehicle);
+
+        abort_unless((int) $redundancy->primary_vehicle_id === $vehicle->groupPrimaryId(), 404);
+
+        $this->redundancies->delete($redundancy);
+
+        return $this->success(null, 'Redundância removida com sucesso.');
     }
 
     public function assignmentHistory(Vehicle $vehicle): JsonResponse

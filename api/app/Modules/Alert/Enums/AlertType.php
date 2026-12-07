@@ -15,6 +15,8 @@ enum AlertType: string
     case JAMMING = 'jamming';
     case GEOFENCE = 'geofence';
     case DEVICE_ALARM = 'device_alarm';
+    /** Violação da ancoragem (cerca temporária criada pelo cliente no app). */
+    case ANCHOR = 'anchor';
 
     public function label(): string
     {
@@ -30,6 +32,7 @@ enum AlertType: string
             self::JAMMING => 'Jamming',
             self::GEOFENCE => 'Entrada e saída de cerca',
             self::DEVICE_ALARM => 'Alarme do dispositivo',
+            self::ANCHOR => 'Violação da ancoragem',
         };
     }
 
@@ -43,6 +46,7 @@ enum AlertType: string
             self::SOS, self::JAMMING, self::BATTERY_TAMPER => AlertSeverity::CRITICAL,
             self::GEOFENCE => AlertSeverity::MEDIUM,
             self::DEVICE_ALARM => AlertSeverity::HIGH,
+            self::ANCHOR => AlertSeverity::CRITICAL,
         };
     }
 
@@ -98,6 +102,7 @@ enum AlertType: string
             self::JAMMING => 'Avisa quando há tentativa de bloquear o sinal de GPS/GSM.',
             self::GEOFENCE => 'Avisa quando o veículo entra ou sai de uma geocerca.',
             self::DEVICE_ALARM => 'Avisa alarmes do rastreador, como reboque, porta aberta ou acidente.',
+            self::ANCHOR => 'Avisa quando o veículo sai da área em que foi ancorado pelo app.',
         };
     }
 }

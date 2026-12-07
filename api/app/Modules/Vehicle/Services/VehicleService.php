@@ -121,7 +121,7 @@ class VehicleService
         ?string $lastSignal = null,
     ): Builder {
         $query = Vehicle::query()
-            ->with(['client', 'equipment', 'images'])
+            ->with(['client', 'equipment', 'images', 'primaryVehicle', 'redundancies.equipment'])
             ->when($clientId !== null, function ($query) use ($clientId): void {
                 // Veículos do cliente + veículos de outros clientes
                 // compartilhados com ele.
@@ -155,6 +155,16 @@ class VehicleService
                             });
                         })
                         ->orWhereHas('equipment', function ($builder) use ($search): void {
+                            $builder->where('imei', 'like', "%{$search}%")
+                                ->orWhere('line_number', 'like', "%{$search}%");
+                        })
+                        // Redundância: buscar pelo IMEI de um rastreador traz
+                        // também os outros equipamentos do mesmo veículo.
+                        ->orWhereHas('primaryVehicle.equipment', function ($builder) use ($search): void {
+                            $builder->where('imei', 'like', "%{$search}%")
+                                ->orWhere('line_number', 'like', "%{$search}%");
+                        })
+                        ->orWhereHas('redundancies.equipment', function ($builder) use ($search): void {
                             $builder->where('imei', 'like', "%{$search}%")
                                 ->orWhere('line_number', 'like', "%{$search}%");
                         });
@@ -269,23 +279,31 @@ class VehicleService
             $vehicle->fill($this->payload($data));
             $vehicle->save();
 
+            $redundancy = app(VehicleRedundancyService::class);
+            $redundancy->syncGroupFrom($vehicle);
+
             if (isset($data['alert_configs']) && is_array($data['alert_configs'])) {
                 app(AlertConfigService::class)->syncForVehicle($vehicle, $data['alert_configs']);
+                $redundancy->syncAlertConfigsFrom($vehicle);
             }
 
-            return $vehicle->refresh()->load(['client', 'equipment', 'alertConfigs']);
+            return $vehicle->refresh()->load(['client', 'equipment', 'alertConfigs', 'primaryVehicle', 'redundancies.equipment']);
         });
     }
 
     public function delete(Vehicle $vehicle): void
     {
-        $vehicle->load('equipment');
+        DB::transaction(function () use ($vehicle): void {
+            app(VehicleRedundancyService::class)->deleteRedundanciesOf($vehicle);
 
-        if ($vehicle->equipment !== null) {
-            app(EquipmentAssignmentService::class)->remove($vehicle, 'Remoção automática ao excluir o veículo.');
-        }
+            $vehicle->load('equipment');
 
-        $vehicle->delete();
+            if ($vehicle->equipment !== null) {
+                app(EquipmentAssignmentService::class)->remove($vehicle, 'Remoção automática ao excluir o veículo.');
+            }
+
+            $vehicle->delete();
+        });
     }
 
     public function normalizePlate(string $plate): string

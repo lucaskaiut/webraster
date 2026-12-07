@@ -4,6 +4,7 @@ namespace App\Modules\Tracking\Http\Controllers;
 
 use App\Modules\ACL\Enums\Permission;
 use App\Modules\Client\Support\ClientAuthorization;
+use App\Modules\Report\Services\ReportService;
 use App\Modules\Shared\Http\Controllers\ApiController;
 use App\Modules\Tenant\Support\TenantAuthorization;
 use App\Modules\Tracking\Http\Requests\TrackingHistoryRequest;
@@ -58,6 +59,27 @@ class TrackingController extends ApiController
         );
 
         return $this->success(GpsPositionResource::collection($positions));
+    }
+
+    /**
+     * Resumo diário dos últimos dias (Histórico do app): km, velocidade
+     * máxima, tempo de ignição, consumo estimado e trechos de cada dia.
+     */
+    public function dailySummary(Request $request, Vehicle $vehicle, ReportService $reports): JsonResponse
+    {
+        $this->authorizeTracking();
+        $this->authorizeVehicle($vehicle);
+
+        $data = $request->validate([
+            'days' => ['sometimes', 'integer', 'min:1', 'max:31'],
+            'timezone' => ['sometimes', 'string', 'timezone'],
+        ]);
+
+        return $this->success($reports->dailySummary(
+            $vehicle,
+            (int) ($data['days'] ?? 7),
+            (string) ($data['timezone'] ?? 'America/Sao_Paulo'),
+        ));
     }
 
     /**

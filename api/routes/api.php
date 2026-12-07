@@ -76,8 +76,10 @@ use App\Modules\Tracking\Http\Controllers\PublicTrackingShareController;
 use App\Modules\Tracking\Http\Controllers\TraccarWebhookController;
 use App\Modules\Tracking\Http\Controllers\TrackingController;
 use App\Modules\Tracking\Http\Controllers\TrackingShareLinkController;
+use App\Modules\Tracking\Http\Controllers\VehicleAnchorController;
 use App\Modules\User\Http\Controllers\UserController;
 use App\Modules\Vehicle\Http\Controllers\VehicleController;
+use App\Modules\Vehicle\Http\Controllers\VehicleFavoriteController;
 use App\Modules\VehicleData\Http\Controllers\VehicleDataConfigController;
 use App\Modules\VehicleData\Http\Controllers\VehicleDataController;
 use App\Modules\Webhook\Http\Controllers\WebhookController;
@@ -216,6 +218,9 @@ Route::middleware(['auth.multi:sanctum', 'tenant', 'client.scope', 'client.finan
     Route::match(['put', 'patch'], 'contracts/{contract}', [ContractController::class, 'update'])->middleware('permission:contract.update');
     Route::delete('contracts/{contract}', [ContractController::class, 'destroy'])->middleware('permission:contract.delete');
 
+    Route::get('vehicles/favorites', [VehicleFavoriteController::class, 'index'])->middleware('permission:vehicle.read');
+    Route::put('vehicles/{vehicle}/favorite', [VehicleFavoriteController::class, 'store'])->middleware('permission:vehicle.read');
+    Route::delete('vehicles/{vehicle}/favorite', [VehicleFavoriteController::class, 'destroy'])->middleware('permission:vehicle.read');
     Route::get('vehicles', [VehicleController::class, 'index'])->middleware('permission:vehicle.read');
     Route::get('vehicles/export', [VehicleController::class, 'export'])->middleware('permission:vehicle.read');
     Route::post('vehicles', [VehicleController::class, 'store'])->middleware('permission:vehicle.create');
@@ -228,6 +233,8 @@ Route::middleware(['auth.multi:sanctum', 'tenant', 'client.scope', 'client.finan
     Route::post('vehicles/{vehicle}/equipment/swap', [VehicleController::class, 'swapEquipment'])->middleware('permission:vehicle.update');
     Route::post('vehicles/{vehicle}/images', [VehicleController::class, 'storeImage'])->middleware('permission:vehicle.update');
     Route::delete('vehicles/{vehicle}/images/{image}', [VehicleController::class, 'destroyImage'])->middleware('permission:vehicle.update');
+    Route::post('vehicles/{vehicle}/redundancies', [VehicleController::class, 'storeRedundancy'])->middleware('permission:vehicle.update');
+    Route::delete('vehicles/{vehicle}/redundancies/{redundancy}', [VehicleController::class, 'destroyRedundancy'])->middleware('permission:vehicle.update');
 
     Route::get('vehicle-data/lookup', [VehicleDataController::class, 'lookup'])->middleware('permission:vehicle.read');
 
@@ -367,6 +374,10 @@ Route::middleware(['auth.multi:sanctum', 'tenant', 'client.scope', 'client.finan
     Route::get('tracking/live', [TrackingController::class, 'live'])->middleware('permission:tracking.read');
     Route::get('tracking/equipments/live', [TrackingController::class, 'liveEquipments'])->middleware('permission:tracking.read');
     Route::get('tracking/vehicles/{vehicle}/history', [TrackingController::class, 'history'])->middleware('permission:tracking.read');
+    Route::get('tracking/vehicles/{vehicle}/daily-summary', [TrackingController::class, 'dailySummary'])->middleware('permission:tracking.read');
+    Route::get('tracking/vehicles/{vehicle}/anchor', [VehicleAnchorController::class, 'show'])->middleware('permission:tracking.read');
+    Route::post('tracking/vehicles/{vehicle}/anchor', [VehicleAnchorController::class, 'store'])->middleware('permission:tracking.read');
+    Route::delete('tracking/vehicles/{vehicle}/anchor', [VehicleAnchorController::class, 'destroy'])->middleware('permission:tracking.read');
     Route::post('tracking/share-links', [TrackingShareLinkController::class, 'store'])->middleware('permission:tracking.share');
 
     Route::get('dashboard/monitoring', [MonitoringDashboardController::class, 'index']);

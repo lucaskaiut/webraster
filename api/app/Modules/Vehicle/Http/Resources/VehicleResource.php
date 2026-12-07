@@ -23,6 +23,15 @@ class VehicleResource extends JsonResource
             'id' => $this->uuid,
             'client_id' => $this->client?->uuid,
             'client' => ClientResource::make($this->whenLoaded('client')),
+            // Redundância: clone do veículo com outro rastreador.
+            'is_redundancy' => $this->primary_vehicle_id !== null,
+            'primary_vehicle_id' => $this->whenLoaded('primaryVehicle', fn () => $this->primaryVehicle?->uuid),
+            'redundancies' => $this->whenLoaded('redundancies', fn () => $this->redundancies->map(fn ($redundancy) => [
+                'id' => $redundancy->uuid,
+                'equipment' => $redundancy->relationLoaded('equipment') && $redundancy->equipment !== null
+                    ? EquipmentResource::make($redundancy->equipment)
+                    : null,
+            ])->values()),
             'equipment' => EquipmentResource::make($this->whenLoaded('equipment')),
             'images' => VehicleImageResource::collection($this->whenLoaded('images')),
             'alert_configs' => AlertConfigResource::collection($this->whenLoaded('alertConfigs')),
