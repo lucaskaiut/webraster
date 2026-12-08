@@ -260,6 +260,50 @@ class TraccarWebhookTest extends TestCase
         $this->assertFalse($position->refresh()->attributes['blocked']);
     }
 
+    public function test_location_packet_without_ignition_keeps_last_known_state(): void
+    {
+        [, $tenant] = $this->createOperationalChild();
+        $client = Client::factory()->for($tenant)->create();
+        $vehicle = Vehicle::factory()->forClient($client)->create();
+        Equipment::factory()->assignedTo($vehicle)->create(['traccar_device_id' => 42]);
+
+        $packet = function (string $time, ?bool $ignition, string $raw): array {
+            $payload = $this->positionPayload(0, 42, $time);
+            $payload['position']['protocol'] = 'gt06';
+            $payload['position']['attributes'] = array_filter(
+                ['ignition' => $ignition, 'raw' => $raw],
+                fn ($value) => $value !== null,
+            );
+
+            return $payload;
+        };
+
+        // Heartbeat com ACC ligado, seguido de localizações sem ignição.
+        $this->postJson('/api/webhooks/traccar', $packet('2026-09-14T21:00:10.000+00:00', true, 'hex:78780a1346'))->assertOk();
+        $this->postJson('/api/webhooks/traccar', $packet('2026-09-14T21:00:20.000+00:00', null, 'hex:78781f1201'))->assertOk();
+
+        // Heartbeat com ACC desligado e, depois, uma localização antiga reenviada na reconexão.
+        $this->postJson('/api/webhooks/traccar', $packet('2026-09-14T21:00:40.000+00:00', false, 'hex:78780a1344'))->assertOk();
+        $this->postJson('/api/webhooks/traccar', $packet('2026-09-14T21:00:30.000+00:00', null, 'hex:78781f1202'))->assertOk();
+        $this->postJson('/api/webhooks/traccar', $packet('2026-09-14T21:00:50.000+00:00', null, 'hex:78781f1203'))->assertOk();
+
+        $ignitionByTime = GpsPosition::query()
+            ->orderBy('recorded_at')
+            ->get()
+            ->mapWithKeys(fn (GpsPosition $position) => [
+                $position->recorded_at->utc()->format('H:i:s') => $position->ignition,
+            ])
+            ->all();
+
+        $this->assertSame([
+            '21:00:10' => true,
+            '21:00:20' => true,
+            '21:00:30' => true,
+            '21:00:40' => false,
+            '21:00:50' => false,
+        ], $ignitionByTime);
+    }
+
     public function test_unassigned_device_records_position_for_stock_equipment(): void
     {
         [, $tenant] = $this->createOperationalChild();

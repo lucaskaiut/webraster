@@ -280,6 +280,16 @@ class TrackingService
             ->keyBy('recorded_at')
             ->values();
 
+        // Mesma regra do tempo real: posição sem ignição herda a anterior,
+        // para o reimport não apagar o estado herdado nas linhas já gravadas.
+        $ignition = $this->previousIgnition($equipment, $from);
+        $rows = $rows->map(function (array $row) use (&$ignition): array {
+            $row['ignition'] ??= $ignition;
+            $ignition = $row['ignition'];
+
+            return $row;
+        });
+
         $updateColumns = [
             'tenant_id',
             'vehicle_id',
@@ -508,7 +518,13 @@ class TrackingService
                 'recorded_at' => $position->recordedAt,
                 'server_time' => $position->serverTime,
                 'speed' => $position->speed,
-                'ignition' => $position->ignition,
+                // GT06 e similares só informam a ignição no pacote de status; o
+                // pacote de localização chega sem ela e não pode apagar o
+                // estado conhecido (o painel mostrava "Não informado" até o
+                // próximo heartbeat).
+                'ignition' => $position->ignition
+                    ?? $existing?->ignition
+                    ?? $this->previousIgnition($equipment, $position->recordedAt),
                 'battery' => $position->battery,
                 'heading' => $position->heading,
                 'altitude' => $position->altitude,
@@ -564,6 +580,22 @@ class TrackingService
         }
 
         return $gpsPosition;
+    }
+
+    /**
+     * Ignição da posição imediatamente anterior do equipamento. Como cada
+     * posição gravada já herda a ignição da anterior, basta olhar uma linha
+     * (índice equipment_id + recorded_at), mesmo para pacotes fora de ordem.
+     */
+    private function previousIgnition(Equipment $equipment, CarbonInterface $recordedAt): ?bool
+    {
+        $ignition = GpsPosition::query()
+            ->where('equipment_id', $equipment->getKey())
+            ->where('recorded_at', '<', $recordedAt)
+            ->orderByDesc('recorded_at')
+            ->value('ignition');
+
+        return $ignition === null ? null : (bool) $ignition;
     }
 
     /**
