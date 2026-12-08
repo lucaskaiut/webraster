@@ -11,6 +11,12 @@ use App\Modules\Tracking\Support\TraccarBatteryLevel;
  */
 final class TraccarAttributeReader
 {
+    /**
+     * Última tensão medida, herdada de pacotes anteriores, gravada pelo
+     * TrackingService só para exibição — nunca usada por alertas.
+     */
+    public const LAST_VOLTAGE_KEY = '_lastVoltage';
+
     /** Tensão mínima (V) para considerar alimentação externa conectada. */
     private const EXTERNAL_POWER_MIN_VOLTAGE = 10.0;
 
@@ -477,6 +483,25 @@ final class TraccarAttributeReader
         }
 
         return null;
+    }
+
+    /**
+     * Tensão para exibição: a do próprio pacote ou, na falta dela, a última
+     * medida herdada ({@see self::LAST_VOLTAGE_KEY}).
+     *
+     * @param  array<string, mixed>|null  $attributes
+     */
+    public static function displayVoltage(?array $attributes): ?float
+    {
+        $voltage = self::voltage($attributes);
+
+        if ($voltage !== null || $attributes === null) {
+            return $voltage;
+        }
+
+        $last = $attributes[self::LAST_VOLTAGE_KEY] ?? null;
+
+        return is_numeric($last) ? (float) $last : null;
     }
 
     /**

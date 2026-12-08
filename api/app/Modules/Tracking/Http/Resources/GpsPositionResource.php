@@ -45,7 +45,7 @@ class GpsPositionResource extends JsonResource
             'valid' => $this->valid,
             'signal' => TraccarAttributeReader::signal($attributes),
             'satellites' => TraccarAttributeReader::satellites($attributes),
-            'voltage' => TraccarAttributeReader::voltage($attributes),
+            'voltage' => TraccarAttributeReader::displayVoltage($attributes),
             'blocked' => TraccarAttributeReader::isBlocked($attributes),
             'alarms' => TraccarAttributeReader::formatAlarmsForApi($attributes),
             'raw_frame' => $canViewRawFrame && isset($attributes['raw'])

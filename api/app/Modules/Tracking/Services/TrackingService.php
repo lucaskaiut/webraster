@@ -280,12 +280,17 @@ class TrackingService
             ->keyBy('recorded_at')
             ->values();
 
-        // Mesma regra do tempo real: posição sem ignição herda a anterior,
-        // para o reimport não apagar o estado herdado nas linhas já gravadas.
-        $ignition = $this->previousIgnition($equipment, $from);
-        $rows = $rows->map(function (array $row) use (&$ignition): array {
+        // Mesma regra do tempo real: posição sem ignição/tensão herda a
+        // anterior, para o reimport não apagar o estado herdado nas linhas já gravadas.
+        $previous = $this->previousPosition($equipment, $from);
+        $ignition = $previous?->ignition;
+        $rows = $rows->map(function (array $row) use (&$ignition, &$previous): array {
             $row['ignition'] ??= $ignition;
             $ignition = $row['ignition'];
+
+            $attributes = self::withLastVoltage(json_decode((string) $row['attributes'], true) ?: [], $previous);
+            $row['attributes'] = json_encode($attributes);
+            $previous = new GpsPosition(['attributes' => $attributes]);
 
             return $row;
         });
@@ -501,6 +506,23 @@ class TrackingService
             return $this->mergeDistinctPacket($existing, $equipment, $position, $vehicle);
         }
 
+        $attributes = $existing !== null
+            ? self::mergeAttributes($existing->attributes, $position->attributes, preferIncoming: true)
+            : $position->attributes;
+
+        // GT06 e similares só informam a ignição no pacote de status (e a
+        // tensão no pacote de informação); o pacote de localização chega sem
+        // elas e não pode apagar o estado conhecido — o painel mostrava
+        // "Não informado" até o próximo pacote que as trouxesse.
+        $ignition = $position->ignition ?? $existing?->ignition;
+        $previous = null;
+
+        if ($ignition === null || TraccarAttributeReader::voltage($attributes) === null) {
+            $previous = $this->previousPosition($equipment, $position->recordedAt);
+            $ignition ??= $previous?->ignition;
+            $attributes = self::withLastVoltage($attributes, $previous);
+        }
+
         // O forward do Traccar chega antes do ID do banco ser atribuído (id=0),
         // então a idempotência usa a chave natural equipamento + horário.
         $gpsPosition = GpsPosition::query()->updateOrCreate(
@@ -518,13 +540,7 @@ class TrackingService
                 'recorded_at' => $position->recordedAt,
                 'server_time' => $position->serverTime,
                 'speed' => $position->speed,
-                // GT06 e similares só informam a ignição no pacote de status; o
-                // pacote de localização chega sem ela e não pode apagar o
-                // estado conhecido (o painel mostrava "Não informado" até o
-                // próximo heartbeat).
-                'ignition' => $position->ignition
-                    ?? $existing?->ignition
-                    ?? $this->previousIgnition($equipment, $position->recordedAt),
+                'ignition' => $ignition,
                 'battery' => $position->battery,
                 'heading' => $position->heading,
                 'altitude' => $position->altitude,
@@ -532,12 +548,7 @@ class TrackingService
                 'valid' => $position->valid,
                 // Reentrega/resync do mesmo pacote não pode apagar o que outro
                 // pacote do mesmo horário já mesclou na linha.
-                'attributes' => self::withPacketTime(
-                    $existing !== null
-                        ? self::mergeAttributes($existing->attributes, $position->attributes, preferIncoming: true)
-                        : $position->attributes,
-                    $position,
-                ),
+                'attributes' => self::withPacketTime($attributes, $position),
             ],
         );
 
@@ -583,19 +594,43 @@ class TrackingService
     }
 
     /**
-     * Ignição da posição imediatamente anterior do equipamento. Como cada
-     * posição gravada já herda a ignição da anterior, basta olhar uma linha
+     * Posição imediatamente anterior do equipamento. Como cada posição gravada
+     * já herda ignição e última tensão da anterior, basta olhar uma linha
      * (índice equipment_id + recorded_at), mesmo para pacotes fora de ordem.
      */
-    private function previousIgnition(Equipment $equipment, CarbonInterface $recordedAt): ?bool
+    private function previousPosition(Equipment $equipment, CarbonInterface $recordedAt): ?GpsPosition
     {
-        $ignition = GpsPosition::query()
+        return GpsPosition::query()
+            ->select(['id', 'ignition', 'attributes'])
             ->where('equipment_id', $equipment->getKey())
             ->where('recorded_at', '<', $recordedAt)
             ->orderByDesc('recorded_at')
-            ->value('ignition');
+            ->first();
+    }
 
-        return $ignition === null ? null : (bool) $ignition;
+    /**
+     * Guarda a última tensão medida numa chave só de exibição quando o pacote
+     * não traz a sua. Os alertas (corte de alimentação, tensão baixa) seguem
+     * lendo apenas a tensão do próprio pacote.
+     *
+     * @param  array<string, mixed>|null  $attributes
+     * @return array<string, mixed>
+     */
+    private static function withLastVoltage(?array $attributes, ?GpsPosition $previous): array
+    {
+        $attributes ??= [];
+
+        if (TraccarAttributeReader::voltage($attributes) !== null || isset($attributes[TraccarAttributeReader::LAST_VOLTAGE_KEY])) {
+            return $attributes;
+        }
+
+        $voltage = TraccarAttributeReader::displayVoltage(is_array($previous?->attributes) ? $previous->attributes : null);
+
+        if ($voltage !== null) {
+            $attributes[TraccarAttributeReader::LAST_VOLTAGE_KEY] = $voltage;
+        }
+
+        return $attributes;
     }
 
     /**

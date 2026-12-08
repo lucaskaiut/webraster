@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Tracking;
 
+use App\Modules\Alert\Support\TraccarAttributeReader;
 use App\Modules\Client\Models\Client;
 use App\Modules\Equipment\Models\Equipment;
 use App\Modules\Tenant\Support\Facades\TenantContext;
@@ -302,6 +303,40 @@ class TraccarWebhookTest extends TestCase
             '21:00:40' => false,
             '21:00:50' => false,
         ], $ignitionByTime);
+    }
+
+    public function test_packet_without_voltage_shows_last_measured_voltage_without_feeding_alerts(): void
+    {
+        [, $tenant] = $this->createOperationalChild();
+        $client = Client::factory()->for($tenant)->create();
+        $vehicle = Vehicle::factory()->forClient($client)->create();
+        Equipment::factory()->assignedTo($vehicle)->create(['traccar_device_id' => 42]);
+
+        $packet = function (string $time, array $attributes): array {
+            $payload = $this->positionPayload(0, 42, $time);
+            $payload['position']['protocol'] = 'gt06';
+            $payload['position']['attributes'] = $attributes;
+
+            return $payload;
+        };
+
+        // Pacote de informação (0x94) com a tensão, depois status e localização sem ela.
+        $this->postJson('/api/webhooks/traccar', $packet('2026-09-14T21:00:10.000+00:00', ['adc1' => 12.2, 'raw' => 'hex:7979000894']))->assertOk();
+        $this->postJson('/api/webhooks/traccar', $packet('2026-09-14T21:00:20.000+00:00', ['type' => 19, 'ignition' => true, 'raw' => 'hex:78780a1346']))->assertOk();
+        $this->postJson('/api/webhooks/traccar', $packet('2026-09-14T21:00:30.000+00:00', ['type' => 18, 'raw' => 'hex:78781f1201']))->assertOk();
+        $this->postJson('/api/webhooks/traccar', $packet('2026-09-14T21:00:40.000+00:00', ['adc1' => 12.3, 'raw' => 'hex:7979000895']))->assertOk();
+        $this->postJson('/api/webhooks/traccar', $packet('2026-09-14T21:00:50.000+00:00', ['type' => 18, 'raw' => 'hex:78781f1202']))->assertOk();
+
+        $positions = GpsPosition::query()->orderBy('recorded_at')->get();
+
+        $this->assertSame(
+            [12.2, 12.2, 12.2, 12.3, 12.3],
+            $positions->map(fn (GpsPosition $position) => TraccarAttributeReader::displayVoltage($position->attributes))->all(),
+        );
+
+        // Alertas e alimentação externa só enxergam a tensão do próprio pacote.
+        $this->assertNull(TraccarAttributeReader::voltage($positions[2]->attributes));
+        $this->assertNull(TraccarAttributeReader::externalPower($positions[2]->attributes));
     }
 
     public function test_unassigned_device_records_position_for_stock_equipment(): void

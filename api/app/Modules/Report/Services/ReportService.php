@@ -781,7 +781,7 @@ class ReportService
             'onboard_odometer' => $this->attributeKilometers($attributes, ['odometer']),
             'battery' => $position->battery,
             'image' => $this->attributeString($attributes, ['image', 'imageUrl', 'photo']),
-            'voltage' => TraccarAttributeReader::voltage($attributes),
+            'voltage' => TraccarAttributeReader::displayVoltage($attributes),
             'blocked' => $this->attributeBool($attributes, ['blocked', 'lock', 'relay', 'engineBlocked']),
         ];
     }
