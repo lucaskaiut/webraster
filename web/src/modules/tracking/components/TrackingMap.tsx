@@ -175,13 +175,24 @@ function VehicleMarker({
     <AdvancedMarker
       position={toLatLng(vehicle.position)}
       onClick={() => onSelect(vehicle.id)}
-      title={vehicle.plate}
-      zIndex={selected ? 4 : alarm ? 3 : 1}
+      title={vehicle.is_redundancy ? `${vehicle.plate} · Redundância` : vehicle.plate}
+      zIndex={selected ? 5 : alarm ? 4 : vehicle.is_redundancy ? 1 : 2}
     >
-      <div className="flex flex-col items-center">
+      {/* Redundância: marcador quadrado com "R", erguido por uma haste até o ponto
+          exato, para não ficar escondido sob o veículo principal no mesmo lugar. */}
+      <div
+        className={cn(
+          'flex items-center',
+          vehicle.is_redundancy ? 'flex-col-reverse' : 'flex-col',
+        )}
+      >
+        {vehicle.is_redundancy && (
+          <span className="h-12 w-0.5 rounded-full bg-violet-600" aria-hidden="true" />
+        )}
         <div
           className={cn(
-            'flex size-7 items-center justify-center rounded-full border-2 border-white shadow',
+            'relative flex size-7 items-center justify-center border-2 border-white shadow',
+            vehicle.is_redundancy ? 'rounded-md' : 'rounded-full',
             alarm && 'bg-danger',
             !alarm && status === 'online' && 'bg-primary',
             !alarm && status === 'offline' && 'bg-muted',
@@ -195,15 +206,24 @@ function VehicleMarker({
           )}
         >
           <TypeIcon className="size-4 text-white" aria-hidden="true" />
+          {vehicle.is_redundancy && (
+            <span
+              className="absolute -right-2 -bottom-1.5 flex size-4 items-center justify-center rounded-full bg-violet-600 text-[9px] font-bold text-white shadow"
+              aria-hidden="true"
+            >
+              R
+            </span>
+          )}
         </div>
         {info.plate && (
           <span
             className={cn(
-              'mt-0.5 rounded px-1.5 py-0.5 text-[10px] font-semibold shadow',
+              'my-0.5 rounded px-1.5 py-0.5 text-[10px] font-semibold whitespace-nowrap shadow',
               selected ? 'bg-primary text-primary-foreground' : 'bg-surface text-foreground',
             )}
           >
             {vehicle.plate}
+            {vehicle.is_redundancy && ' · Redundância'}
           </span>
         )}
         {info.vehicle && label && (

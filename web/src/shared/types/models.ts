@@ -770,6 +770,8 @@ export interface GpsPosition {
 
 export interface TrackingLiveVehicle {
   id: string
+  /** Redundância: segundo rastreador do mesmo veículo (mesma placa). */
+  is_redundancy?: boolean
   plate: string
   brand: string | null
   model: string | null

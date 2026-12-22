@@ -1,5 +1,5 @@
 import { memo, useMemo } from 'react'
-import { SearchInput, Select, Skeleton } from '@/shared/design-system'
+import { Badge, SearchInput, Select, Skeleton } from '@/shared/design-system'
 import { cn } from '@/shared/utils/cn'
 import type { TrackingLiveVehicle } from '@/shared/types/models'
 import { AlertTriangle, ArrowDownUp } from 'lucide-react'
@@ -243,6 +243,11 @@ const VehicleListItem = memo(function VehicleListItem({
           <span className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">
             <StatusDot status={connection} />
             <span className="truncate">{vehicle.plate}</span>
+            {vehicle.is_redundancy && (
+              <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
+                Redundância
+              </Badge>
+            )}
             <VehicleAlarmTooltip alarms={alarms} />
           </span>
           <span className="shrink-0 text-[11px] text-muted">

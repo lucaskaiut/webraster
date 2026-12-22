@@ -14,7 +14,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { Button, SegmentedControl, buttonClasses } from '@/shared/design-system'
+import { Badge, Button, SegmentedControl, buttonClasses } from '@/shared/design-system'
 import { VehicleAlarmTooltip } from './VehicleAlarmTooltip'
 import type { TrackingLiveVehicle } from '@/shared/types/models'
 import { usePermissions } from '@/shared/hooks/usePermissions'
@@ -207,6 +207,7 @@ export function VehicleInfoPanel({
               <span className="truncate uppercase" title={title}>
                 {title}
               </span>
+              {vehicle.is_redundancy && <Badge variant="secondary">Redundância</Badge>}
               <VehicleAlarmTooltip alarms={alarms} iconClassName="size-4" />
             </h2>
             <p className="mt-3.5 text-[13px] text-foreground">
