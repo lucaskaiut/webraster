@@ -26,6 +26,7 @@ import { usePermissions } from '@/shared/hooks/usePermissions'
 import { useSessionStore } from '@/shared/stores/session.store'
 import { clientsService } from '@/modules/clients/services/clients.service'
 import { vehiclesService } from '@/modules/vehicles/services/vehicles.service'
+import { vehicleOptionLabel } from '@/modules/vehicles/lib/vehicle-label'
 import { useTrackingHistoryQuery } from '@/modules/tracking/hooks/useTracking'
 import {
   formatDuration as formatRouteDuration,
@@ -86,7 +87,7 @@ function makeLoadVehicleOptions(clientId: string) {
     })
     return response.data.map((vehicle) => ({
       value: vehicle.id,
-      label: `${vehicle.plate}${vehicle.model ? ` · ${vehicle.model}` : ''}`,
+      label: vehicleOptionLabel(vehicle, vehicle.model),
     }))
   }
 }
@@ -96,7 +97,7 @@ async function resolveVehicleLabel(value: string) {
     const vehicle = await vehiclesService.get(value)
     return {
       value: vehicle.id,
-      label: `${vehicle.plate}${vehicle.model ? ` · ${vehicle.model}` : ''}`,
+      label: vehicleOptionLabel(vehicle, vehicle.model),
     }
   } catch {
     return null

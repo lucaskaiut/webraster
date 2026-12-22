@@ -29,6 +29,7 @@ import {
   useVehicleQuery,
   useVehiclesQuery,
 } from '@/modules/vehicles/hooks/useVehicles'
+import { vehicleOptionLabel } from '@/modules/vehicles/lib/vehicle-label'
 import { VehicleImagesManager } from '@/modules/vehicles/components/VehicleImagesCard'
 import { vehiclesService } from '@/modules/vehicles/services/vehicles.service'
 import {
@@ -89,7 +90,7 @@ export function ClientVehiclesSection({ clientId }: { clientId: string }) {
       .filter((vehicle) => !sharedVehicleIds.has(vehicle.id))
       .map((vehicle) => ({
         value: vehicle.id,
-        label: vehicle.plate,
+        label: vehicleOptionLabel(vehicle),
         description:
           [vehicle.brand, vehicle.model].filter(Boolean).join(' ') ||
           vehicle.client?.name ||

@@ -19,6 +19,7 @@ import {
 } from '@/shared/design-system'
 import { Permission } from '@/shared/constants/permissions'
 import { usePermissions } from '@/shared/hooks/usePermissions'
+import { vehicleOptionLabel } from '../lib/vehicle-label'
 import type { Vehicle } from '@/shared/types/models'
 import { DriverForm } from '@/modules/drivers/forms/DriverForm'
 import { useCreateDriver } from '@/modules/drivers/hooks/useDrivers'
@@ -47,7 +48,7 @@ function buildPositionsReportUrl(vehicle: Vehicle): string {
     params.set('client_label', vehicle.client.name)
   }
 
-  const vehicleLabel = [vehicle.plate, vehicle.model].filter(Boolean).join(' · ')
+  const vehicleLabel = vehicleOptionLabel(vehicle, vehicle.model)
   if (vehicleLabel) {
     params.set('vehicle_label', vehicleLabel)
   }

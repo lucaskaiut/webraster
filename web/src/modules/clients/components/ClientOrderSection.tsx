@@ -20,6 +20,7 @@ import { usePermissions } from '@/shared/hooks/usePermissions'
 import { periodicityLabel } from '@/modules/finance/lib/labels'
 import { useFinancePlansQuery } from '@/modules/finance/hooks/useFinance'
 import { useVehiclesQuery } from '@/modules/vehicles/hooks/useVehicles'
+import { vehicleOptionLabel } from '@/modules/vehicles/lib/vehicle-label'
 import type { ClientOrder, FinancePlan } from '@/shared/types/models'
 import { clientOrderSchema, type ClientOrderFormValues } from '../schemas/client.schema'
 import { useClientOrderQuery, useUpsertClientOrder } from '../hooks/useClients'
@@ -180,9 +181,7 @@ function ClientOrderForm({
                     <div className="grid gap-2 sm:grid-cols-2">
                       {vehicles.map((vehicle) => {
                         const checked = vehicleIds.includes(vehicle.id)
-                        const label = [vehicle.plate, vehicle.brand, vehicle.model]
-                          .filter(Boolean)
-                          .join(' · ')
+                        const label = vehicleOptionLabel(vehicle, vehicle.brand, vehicle.model)
 
                         return (
                           <Checkbox

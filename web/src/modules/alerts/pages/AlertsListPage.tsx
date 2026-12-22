@@ -17,6 +17,7 @@ import {
 } from '@/shared/design-system'
 import type { SearchSelectOption } from '@/shared/design-system/SearchSelect'
 import { vehiclesService } from '@/modules/vehicles/services/vehicles.service'
+import { vehicleOptionLabel } from '@/modules/vehicles/lib/vehicle-label'
 import { Permission } from '@/shared/constants/permissions'
 import { usePermissions } from '@/shared/hooks/usePermissions'
 import type { Alert } from '@/shared/types/models'
@@ -29,7 +30,7 @@ async function loadVehicleOptions(search: string) {
 
   return response.data.map((vehicle) => ({
     value: vehicle.id,
-    label: `${vehicle.plate}${vehicle.model ? ` · ${vehicle.model}` : ''}`,
+    label: vehicleOptionLabel(vehicle, vehicle.model),
   }))
 }
 
@@ -39,7 +40,7 @@ async function resolveVehicleLabel(value: string) {
 
     return {
       value: vehicle.id,
-      label: `${vehicle.plate}${vehicle.model ? ` · ${vehicle.model}` : ''}`,
+      label: vehicleOptionLabel(vehicle, vehicle.model),
     }
   } catch {
     return null

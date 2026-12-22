@@ -26,6 +26,7 @@ import { Permission } from '@/shared/constants/permissions'
 import { usePermissions } from '@/shared/hooks/usePermissions'
 import { clientsService } from '@/modules/clients/services/clients.service'
 import { vehiclesService } from '@/modules/vehicles/services/vehicles.service'
+import { vehicleOptionLabel } from '@/modules/vehicles/lib/vehicle-label'
 import { equipmentsService } from '@/modules/equipments/services/equipments.service'
 import { usersService } from '@/modules/users/services/users.service'
 import { servicesService } from '@/modules/services/services/services.service'
@@ -107,14 +108,14 @@ async function loadVehicleOptions(search: string, clientId?: string) {
   })
   return response.data.map((vehicle) => ({
     value: vehicle.id,
-    label: `${vehicle.plate}${vehicle.client?.name ? ` · ${vehicle.client.name}` : ''}`,
+    label: vehicleOptionLabel(vehicle, vehicle.client?.name),
   }))
 }
 
 async function resolveVehicleLabel(value: string) {
   try {
     const vehicle = await vehiclesService.get(value)
-    return { value: vehicle.id, label: vehicle.plate }
+    return { value: vehicle.id, label: vehicleOptionLabel(vehicle) }
   } catch {
     return null
   }
