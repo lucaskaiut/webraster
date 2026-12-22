@@ -10,6 +10,7 @@ import {
   Form,
   Section,
   SelectField,
+  SwitchField,
   TextField,
 } from '@/shared/design-system'
 import { isApiError } from '@/shared/api/errors'
@@ -22,6 +23,7 @@ import { useFinancePlansQuery } from '@/modules/finance/hooks/useFinance'
 import { useVehiclesQuery } from '@/modules/vehicles/hooks/useVehicles'
 import { vehicleOptionLabel } from '@/modules/vehicles/lib/vehicle-label'
 import type { ClientOrder, FinancePlan } from '@/shared/types/models'
+import { FISCAL_CHANNELS } from '@/modules/finance/lib/fiscal'
 import { clientOrderSchema, type ClientOrderFormValues } from '../schemas/client.schema'
 import { useClientOrderQuery, useUpsertClientOrder } from '../hooks/useClients'
 
@@ -110,9 +112,13 @@ function ClientOrderForm({
       due_day: order?.due_day ?? 10,
       plan_id: order?.plan_id ?? '',
       vehicle_ids: order?.vehicle_ids ?? [],
+      nfse_enabled: order?.nfse_enabled ?? false,
+      nfse_channels: order?.nfse_channels ?? [],
     },
   })
 
+  const nfseEnabled = form.watch('nfse_enabled')
+  const nfseChannels = form.watch('nfse_channels') ?? []
   const planId = form.watch('plan_id')
   const vehicleIds = form.watch('vehicle_ids') ?? []
   const plan = plans.find((item) => item.id === planId)
@@ -253,6 +259,45 @@ function ClientOrderForm({
             <p className="text-base font-semibold text-foreground">
               Total do contrato: {formatCurrency(total / 100)}
             </p>
+          </Section>
+
+          <Section
+            title="Nota fiscal"
+            description="Emite a nota fiscal de serviço pelo Asaas quando a cobrança deste pedido é paga e envia ao cliente."
+          >
+            <fieldset disabled={!canEdit} className="space-y-4">
+              <SwitchField name="nfse_enabled" label="Emitir e enviar nota fiscal ao cliente" />
+              {nfseEnabled && (
+                <div>
+                  <p className="mb-2 text-sm font-medium text-foreground">Enviar por</p>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    {FISCAL_CHANNELS.map((channel) => (
+                      <Checkbox
+                        key={channel.value}
+                        label={channel.label}
+                        description={channel.description}
+                        checked={nfseChannels.includes(channel.value)}
+                        disabled={!canEdit}
+                        onChange={(event) =>
+                          form.setValue(
+                            'nfse_channels',
+                            event.target.checked
+                              ? [...nfseChannels, channel.value]
+                              : nfseChannels.filter((value) => value !== channel.value),
+                            { shouldDirty: true, shouldValidate: true },
+                          )
+                        }
+                      />
+                    ))}
+                  </div>
+                  {form.formState.errors.nfse_channels?.message && (
+                    <p className="mt-2 text-[13px] text-danger">
+                      {form.formState.errors.nfse_channels.message}
+                    </p>
+                  )}
+                </div>
+              )}
+            </fieldset>
           </Section>
 
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

@@ -316,6 +316,8 @@ export const queryKeys = {
     },
     gatewayConfig: () => ['finance', 'gateway-config'] as const,
     collectionSettings: () => ['finance', 'collection-settings'] as const,
+    fiscalSettings: () => ['finance', 'fiscal-settings'] as const,
+    fiscalInvoices: (clientId: string) => ['finance', 'fiscal-invoices', clientId] as const,
     dashboard: () => ['finance', 'dashboard'] as const,
     reports: (params: { type: string; from?: string; to?: string; status?: string }) =>
       ['finance', 'reports', params] as const,

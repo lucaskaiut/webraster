@@ -330,6 +330,8 @@ export interface ClientOrderItem {
   vehicles: ClientOrderVehicle[]
 }
 
+export type FiscalInvoiceChannel = 'email' | 'whatsapp' | 'app'
+
 export interface ClientOrder {
   id: string
   client_id: string
@@ -343,6 +345,8 @@ export interface ClientOrder {
   periodicity_label?: string
   total_cents: number
   total: string
+  nfse_enabled: boolean
+  nfse_channels: FiscalInvoiceChannel[]
   subscription_id: string | null
   items: ClientOrderItem[]
   created_at: string | null
@@ -1382,6 +1386,54 @@ export interface PaymentGatewayConfig {
   credential_schema: GatewayCredentialField[]
   credentials: Record<string, unknown>
   gateways: PaymentGatewayCatalogItem[]
+}
+
+export interface FinanceFiscalSettings {
+  is_configured: boolean
+  gateway_ready: boolean
+  municipal_service_id: string | null
+  municipal_service_code: string | null
+  municipal_service_name: string | null
+  service_description: string | null
+  observations: string | null
+  retain_iss: boolean
+  taxes: {
+    iss: number
+    pis: number
+    cofins: number
+    csll: number
+    inss: number
+    ir: number
+    nbsCode: string | null
+    taxSituationCode: string | null
+    taxClassificationCode: string | null
+    operationIndicatorCode: string | null
+    pisCofinsTaxStatus: string | null
+  }
+}
+
+export interface MunicipalService {
+  id: string
+  description: string
+  iss: number
+}
+
+export interface FinanceFiscalInvoice {
+  id: string
+  billing_id: string | null
+  billing_code: string | null
+  status: 'issuing' | 'processing' | 'authorized' | 'canceled' | 'error'
+  status_label: string
+  number: string | null
+  amount_cents: number
+  pdf_url: string | null
+  xml_url: string | null
+  error: string | null
+  channels: FiscalInvoiceChannel[]
+  deliveries: Partial<Record<FiscalInvoiceChannel, { sent: boolean; error: string | null }>>
+  issued_at: string | null
+  sent_at: string | null
+  created_at: string | null
 }
 
 export interface VehicleDataProviderCatalogItem {

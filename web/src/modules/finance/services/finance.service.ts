@@ -13,6 +13,9 @@ import type {
   FinanceSubscription,
   PaymentGatewayConfig,
   FinanceCollectionSettings,
+  FinanceFiscalInvoice,
+  FinanceFiscalSettings,
+  MunicipalService,
   FinancePortalAccess,
 } from '@/shared/types/models'
 
@@ -100,6 +103,11 @@ export interface PaymentGatewayConfigPayload {
 export type FinanceCollectionSettingsPayload = Omit<
   FinanceCollectionSettings,
   'default_messages' | 'updated_at'
+>
+
+export type FinanceFiscalSettingsPayload = Omit<
+  FinanceFiscalSettings,
+  'is_configured' | 'gateway_ready'
 >
 
 export interface FinanceReportParams {
@@ -290,6 +298,50 @@ export const financeService = {
     const response = await http.put<ApiResponse<FinanceCollectionSettings>>(
       '/finance/collection-settings',
       payload,
+    )
+    return response.data.data
+  },
+
+  async getFiscalSettings(): Promise<FinanceFiscalSettings> {
+    const response = await http.get<ApiResponse<FinanceFiscalSettings>>('/finance/fiscal-settings')
+    return response.data.data
+  },
+
+  async updateFiscalSettings(
+    payload: FinanceFiscalSettingsPayload,
+  ): Promise<FinanceFiscalSettings> {
+    const response = await http.put<ApiResponse<FinanceFiscalSettings>>(
+      '/finance/fiscal-settings',
+      payload,
+    )
+    return response.data.data
+  },
+
+  async municipalServices(search: string): Promise<MunicipalService[]> {
+    const response = await http.get<ApiResponse<MunicipalService[]>>(
+      '/finance/fiscal-settings/services',
+      { params: { search } },
+    )
+    return response.data.data
+  },
+
+  async listFiscalInvoices(clientId: string): Promise<FinanceFiscalInvoice[]> {
+    const response = await http.get<ApiResponse<FinanceFiscalInvoice[]>>(
+      `/finance/clients/${clientId}/fiscal-invoices`,
+    )
+    return response.data.data
+  },
+
+  async retryFiscalInvoice(id: string): Promise<FinanceFiscalInvoice> {
+    const response = await http.post<ApiResponse<FinanceFiscalInvoice>>(
+      `/finance/fiscal-invoices/${id}/retry`,
+    )
+    return response.data.data
+  },
+
+  async resendFiscalInvoice(id: string): Promise<FinanceFiscalInvoice> {
+    const response = await http.post<ApiResponse<FinanceFiscalInvoice>>(
+      `/finance/fiscal-invoices/${id}/resend`,
     )
     return response.data.data
   },

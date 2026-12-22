@@ -17,6 +17,7 @@ import {
 import { isApiError } from '@/shared/api/errors'
 import { applyApiErrorsToForm } from '@/shared/utils/forms'
 import { usePaymentGatewayConfigQuery, useUpdatePaymentGatewayConfig } from '../hooks/useFinance'
+import { FiscalSettingsCard } from '../components/FiscalSettingsCard'
 import type { GatewayCredentialField } from '@/shared/types/models'
 
 interface GatewayConfigFormValues {
@@ -126,6 +127,7 @@ export default function FinanceGatewayConfigPage() {
             </CardContent>
           </Card>
         )}
+        {!query.isPending && query.data && <FiscalSettingsCard />}
       </PageContent>
     </Page>
   )

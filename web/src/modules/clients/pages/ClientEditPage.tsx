@@ -20,6 +20,7 @@ import { ClientForm } from '../forms/ClientForm'
 import { ClientAlertsSection } from '../components/ClientAlertsSection'
 import { ClientContractSection } from '../components/ClientContractSection'
 import { ClientFinanceSection } from '../components/ClientFinanceSection'
+import { ClientFiscalInvoicesSection } from '../components/ClientFiscalInvoicesSection'
 import { ClientOrderSection } from '../components/ClientOrderSection'
 import { ClientUsersSection } from '../components/ClientUsersSection'
 import { ClientVehiclesSection } from '../components/ClientVehiclesSection'
@@ -61,6 +62,7 @@ export default function ClientEditPage() {
   const showOrderTab = hasModule('finance') && can(Permission.CLIENT_READ)
   const showContractTab = hasModule('contracts') && can(Permission.CLIENT_READ)
   const showFinance = can(Permission.FINANCE_SUBSCRIPTION_READ)
+  const canReadBillings = can(Permission.FINANCE_BILLING_READ)
   const showAlertsTab = can(Permission.ALERT_CONFIG_READ)
 
   const tabOptions = useMemo(
@@ -182,6 +184,7 @@ export default function ClientEditPage() {
             {tab === 'pedido' && (
               <div className="space-y-6">
                 <ClientOrderSection clientId={id} />
+                {canReadBillings && <ClientFiscalInvoicesSection clientId={id} />}
                 {showFinance && <ClientFinanceSection clientId={id} />}
               </div>
             )}

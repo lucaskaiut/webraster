@@ -20,6 +20,7 @@ import {
   type UpdateBillingPayload,
   type PaymentGatewayConfigPayload,
   type FinanceCollectionSettingsPayload,
+  type FinanceFiscalSettingsPayload,
   type UpdateFinanceSubscriptionPayload,
 } from '../services/finance.service'
 
@@ -342,6 +343,57 @@ export function useUpdateFinanceCollectionSettings() {
     onError: (error) => {
       if (isApiError(error) && error.status !== 422) toast.error(error.message)
     },
+  })
+}
+
+export function useFinanceFiscalSettingsQuery() {
+  return useQuery({
+    queryKey: queryKeys.finance.fiscalSettings(),
+    queryFn: () => financeService.getFiscalSettings(),
+  })
+}
+
+export function useUpdateFinanceFiscalSettings() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: FinanceFiscalSettingsPayload) =>
+      financeService.updateFiscalSettings(payload),
+    onSuccess: (data) => {
+      queryClient.setQueryData(queryKeys.finance.fiscalSettings(), data)
+      toast.success('Dados da nota fiscal salvos')
+    },
+    onError: (error) => {
+      if (isApiError(error) && error.status !== 422) toast.error(error.message)
+    },
+  })
+}
+
+export function useClientFiscalInvoicesQuery(clientId: string) {
+  return useQuery({
+    queryKey: queryKeys.finance.fiscalInvoices(clientId),
+    queryFn: () => financeService.listFiscalInvoices(clientId),
+  })
+}
+
+export function useFiscalInvoiceAction(clientId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, action }: { id: string; action: 'retry' | 'resend' }) =>
+      action === 'retry'
+        ? financeService.retryFiscalInvoice(id)
+        : financeService.resendFiscalInvoice(id),
+    onSuccess: (invoice) => {
+      const failed = Object.values(invoice.deliveries).some((delivery) => !delivery.sent)
+      if (invoice.status === 'error') toast.error('A nota não foi emitida', invoice.error ?? undefined)
+      else if (invoice.status !== 'authorized') toast.success('Nota fiscal em emissão')
+      else if (failed) toast.error('A nota não foi enviada por todos os canais')
+      else toast.success('Nota fiscal enviada ao cliente')
+    },
+    onError: (error) => {
+      if (isApiError(error)) toast.error(error.message)
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.finance.fiscalInvoices(clientId) }),
   })
 }
 

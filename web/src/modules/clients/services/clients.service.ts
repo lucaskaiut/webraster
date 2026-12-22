@@ -52,6 +52,8 @@ export interface ClientOrderPayload {
   vehicle_ids: string[]
   due_day?: number
   next_billing_at?: string | null
+  nfse_enabled?: boolean
+  nfse_channels?: string[]
 }
 
 export interface ClientContractPayload {

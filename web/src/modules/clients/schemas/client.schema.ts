@@ -82,6 +82,11 @@ export const clientOrderSchema = z.object({
   due_day: z.coerce.number().int().min(1, 'Mínimo 1').max(28, 'Máximo 28'),
   plan_id: z.string().min(1, 'Selecione o plano'),
   vehicle_ids: z.array(z.string()),
+  nfse_enabled: z.boolean(),
+  nfse_channels: z.array(z.enum(['email', 'whatsapp', 'app'])),
+}).refine((values) => !values.nfse_enabled || values.nfse_channels.length > 0, {
+  path: ['nfse_channels'],
+  message: 'Escolha ao menos um canal',
 })
 
 export type ClientOrderFormValues = z.infer<typeof clientOrderSchema>
