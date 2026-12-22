@@ -287,6 +287,12 @@ export const queryKeys = {
     lead: (leadId: string) => ['crm', 'lead', leadId] as const,
   },
 
+  wiki: {
+    all: ['wiki'] as const,
+    equipments: () => ['wiki', 'equipments'] as const,
+    model: (id: string) => ['wiki', 'model', id] as const,
+  },
+
   finance: {
     all: ['finance'] as const,
     plans: {

@@ -176,11 +176,14 @@ export function SidebarItem({
   to,
   icon: Icon,
   label,
+  newTab = false,
   onNavigate,
 }: {
   to: string
   icon: LucideIcon
   label: string
+  /** Abre em outra guia do navegador. */
+  newTab?: boolean
   onNavigate?: () => void
 }) {
   const { collapsed, nested } = useContext(SidebarContext)
@@ -188,6 +191,7 @@ export function SidebarItem({
   const link = (
     <NavLink
       to={to}
+      target={newTab ? '_blank' : undefined}
       onClick={onNavigate}
       aria-label={collapsed ? label : undefined}
       className={({ isActive }) =>

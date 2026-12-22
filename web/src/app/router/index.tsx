@@ -37,6 +37,7 @@ const RoleEditPage = lazy(() => import('@/modules/roles/pages/RoleEditPage'))
 // const PlanEditPage = lazy(() => import('@/modules/billing/pages/PlanEditPage'))
 // const SubscriptionPage = lazy(() => import('@/modules/billing/pages/SubscriptionPage'))
 // const InvoicesListPage = lazy(() => import('@/modules/billing/pages/InvoicesListPage'))
+const WikiPage = lazy(() => import('@/modules/wiki/pages/WikiPage'))
 const AuditPage = lazy(() => import('@/modules/audit/pages/AuditPage'))
 const ExternalApisPage = lazy(() => import('@/modules/external-apis/pages/ExternalApisPage'))
 // const AssistantPage = lazy(() => import('@/modules/assistant/pages/AssistantPage'))
@@ -168,6 +169,9 @@ export const router = createBrowserRouter([
         path: '/pagamento',
         element: <PaymentPendingPage />,
       },
+      // Manual da plataforma: abre em outra guia, com layout próprio.
+      { path: '/wiki/:slug?', element: <WikiPage /> },
+      { path: '/wiki/equipamentos/:modelId', element: <WikiPage /> },
       {
         element: <AppLayout />,
         children: [
