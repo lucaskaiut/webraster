@@ -325,15 +325,16 @@ export default function EquipmentsListPage() {
                     </a>
                   )}
                   {canViewDetails && (
-                    <Button
+                    // Link (não botão) para o navegador oferecer "abrir em nova guia".
+                    <ButtonLink
+                      to={buildDeviceRawLogsUrl(equipment)}
                       variant="ghost"
                       size="sm"
-                      onClick={() => navigate(buildDeviceRawLogsUrl(equipment))}
                       aria-label={`Log do dispositivo ${equipment.imei ?? 'equipamento'}`}
                       title="Log do dispositivo"
                     >
-                      <ScrollText className="size-4" />
-                    </Button>
+                      <ScrollText className="size-4" aria-hidden="true" />
+                    </ButtonLink>
                   )}
                   {canTest && (
                     <Button
