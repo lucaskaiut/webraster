@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isValidPhone } from '../../../shared/utils/mask.ts'
 
 /** O endereço só vale quando veio de uma sugestão escolhida na lista. */
 export function isAddressConfirmed(values: {
@@ -9,6 +10,8 @@ export function isAddressConfirmed(values: {
 
   return Boolean(address) && address === values.confirmed_address?.trim()
 }
+
+export const INVALID_PHONE_MESSAGE = 'Número incompleto: informe o DDD e o número, sem o 55'
 
 export const serviceOrderSchema = z
   .object({
@@ -31,7 +34,7 @@ export const serviceOrderSchema = z
   contact_phone: z
     .string()
     .trim()
-    .refine((value) => value.replace(/\D/g, '').length >= 10, 'Informe o telefone do cliente com DDD'),
+    .refine(isValidPhone, INVALID_PHONE_MESSAGE),
   service_id: z.string().min(1, 'Selecione o serviço'),
   technician_id: z.string().optional().or(z.literal('')),
   scheduled_start_at: z.string().min(1, 'Selecione um horário'),

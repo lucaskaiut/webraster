@@ -15,7 +15,7 @@ import {
 import { isApiError } from '@/shared/api/errors'
 import { applyApiErrorsToForm } from '@/shared/utils/forms'
 import { formatCurrency } from '@/shared/utils/format'
-import { maskPhone } from '@/shared/utils/mask'
+import { maskPhone, phoneDigits } from '@/shared/utils/mask'
 import { parseLocalDateTime } from '@/shared/utils/date'
 import { servicesService } from '@/modules/services/services/services.service'
 import { AddressAutocompleteField } from './AddressAutocompleteField'
@@ -138,7 +138,7 @@ export function ServiceOrderForm({ submitting, onSubmit }: ServiceOrderFormProps
         ? { latitude: values.latitude, longitude: values.longitude }
         : {}),
       address_reference: values.address_reference?.trim() || null,
-      contact_phone: values.contact_phone.replace(/\D/g, ''),
+      contact_phone: phoneDigits(values.contact_phone),
       technician_id: values.technician_id || null,
       scheduled_start_at: fromFormDateTime(values.scheduled_start_at),
       scheduled_end_at: fromFormDateTime(values.scheduled_end_at),
@@ -223,7 +223,7 @@ export function ServiceOrderForm({ submitting, onSubmit }: ServiceOrderFormProps
                 inputMode="tel"
                 mask={maskPhone}
                 placeholder="(00) 00000-0000"
-                hint="O técnico usa para lembrar o cliente pelo WhatsApp no dia do serviço."
+                hint="DDD e número, sem o 55. O técnico usa para falar com o cliente pelo WhatsApp."
               />
               <SearchSelectField
                 name="service_id"

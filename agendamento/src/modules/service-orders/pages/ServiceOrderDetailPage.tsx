@@ -12,6 +12,7 @@ import {
   DatePicker,
   Field,
   ImageUploader,
+  Input,
   Loading,
   Modal,
   Page,
@@ -56,7 +57,8 @@ import { ServiceOrderAttachmentsCard } from '../components/ServiceOrderAttachmen
 import { AddressReference } from '../components/AddressReference'
 import { ServiceOrderChecklistsCard } from '../components/ServiceOrderChecklistsCard'
 import { formatMinutes } from '../lib/duration'
-import { maskPhone } from '@/shared/utils/mask'
+import { INVALID_PHONE_MESSAGE } from '../schemas/service-order.schema'
+import { isValidPhone, maskPhone, phoneDigits } from '@/shared/utils/mask'
 
 export default function ServiceOrderDetailPage() {
   const { id } = useParams()
@@ -275,7 +277,7 @@ export default function ServiceOrderDetailPage() {
             <Row label="Ponto de referência" value={<AddressReference value={order.address_reference} />} />
             <Row
               label="Telefone do cliente"
-              value={order.contact_phone ? maskPhone(order.contact_phone) : '—'}
+              value={<ContactPhone order={order} canEdit={canEdit} />}
             />
             <Row
               label="Duração estimada"
@@ -996,6 +998,83 @@ function ServiceOrderExecutionNotesCard({
         )}
       </CardContent>
     </Card>
+  )
+}
+
+/** Telefone do cliente, com correção enquanto a OS está em aberto. */
+function ContactPhone({ order, canEdit }: { order: ServiceOrder; canEdit: boolean }) {
+  const [editing, setEditing] = useState(false)
+  const [value, setValue] = useState('')
+  const [error, setError] = useState<string>()
+  const update = useUpdateServiceOrder(order.id)
+  const phone = order.contact_phone ?? ''
+
+  const save = () => {
+    if (!isValidPhone(value)) {
+      setError(INVALID_PHONE_MESSAGE)
+      return
+    }
+
+    update.mutate({ contact_phone: phoneDigits(value) }, { onSuccess: () => setEditing(false) })
+  }
+
+  return (
+    <>
+      <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+        {phone ? maskPhone(phone) : '—'}
+        {canEdit && (
+          <button
+            type="button"
+            className="text-[13px] font-medium text-primary hover:underline"
+            onClick={() => {
+              setValue(maskPhone(phone))
+              setError(undefined)
+              setEditing(true)
+            }}
+          >
+            {phone ? 'Corrigir' : 'Informar'}
+          </button>
+        )}
+      </span>
+      {canEdit && phone && !isValidPhone(phone) && (
+        <p className="text-[13px] text-danger">Número incompleto: o WhatsApp não vai encontrar.</p>
+      )}
+
+      <Modal
+        open={editing}
+        onClose={() => setEditing(false)}
+        title="Telefone do cliente"
+        size="sm"
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setEditing(false)}>
+              Cancelar
+            </Button>
+            <Button onClick={save} loading={update.isPending}>
+              Salvar
+            </Button>
+          </div>
+        }
+      >
+        <Field label="Telefone" htmlFor="contact-phone" hint="DDD e número, sem o 55." error={error} required>
+          <Input
+            id="contact-phone"
+            type="tel"
+            inputMode="tel"
+            placeholder="(00) 00000-0000"
+            invalid={!!error}
+            value={value}
+            onChange={(event) => {
+              setValue(maskPhone(event.target.value))
+              setError(undefined)
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') save()
+            }}
+          />
+        </Field>
+      </Modal>
+    </>
   )
 }
 
