@@ -712,18 +712,20 @@ class ServiceOrderService
         }
 
         if (! empty($filters['search'])) {
-            $search = (string) $filters['search'];
-            $query->where(function ($builder) use ($search): void {
-                $builder->where('description', 'like', "%{$search}%")
-                    ->orWhere('notes', 'like', "%{$search}%")
-                    ->orWhere('installation_location', 'like', "%{$search}%");
+            $search = trim((string) $filters['search']);
+            $number = $this->searchedNumber($search);
 
-                if (preg_match('/^OS-?0*(\d+)$/i', $search, $matches)) {
-                    $builder->orWhere('number', (int) $matches[1]);
-                } elseif (ctype_digit($search)) {
-                    $builder->orWhere('number', (int) $search);
-                }
-            });
+            // Número de uma OS existente traz só ela; do contrário os dígitos
+            // casariam com telefones e placas nas descrições de outras OS.
+            if ($number !== null && (clone $query)->where('number', $number)->exists()) {
+                $query->where('number', $number);
+            } else {
+                $query->where(function ($builder) use ($search): void {
+                    $builder->where('description', 'like', "%{$search}%")
+                        ->orWhere('notes', 'like', "%{$search}%")
+                        ->orWhere('installation_location', 'like', "%{$search}%");
+                });
+            }
         }
 
         foreach (['status', 'priority'] as $field) {
@@ -747,6 +749,16 @@ class ServiceOrderService
         }
 
         return $query;
+    }
+
+    /**
+     * Número da OS digitado na busca: "257", "0257", "#257", "OS 257", "OS-00257".
+     */
+    private function searchedNumber(string $search): ?int
+    {
+        return preg_match('/^(?:OS)?\s*[-#]?\s*0*(\d{1,9})$/i', $search, $matches) === 1
+            ? (int) $matches[1]
+            : null;
     }
 
     private function deleteReplacedInstallationPhoto(?string $previous, ?string $current): void

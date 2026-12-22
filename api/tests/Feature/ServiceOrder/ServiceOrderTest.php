@@ -68,6 +68,28 @@ class ServiceOrderTest extends TestCase
             ->assertJsonPath('data.0.created_by.name', $admin->name);
     }
 
+    public function test_search_by_number_returns_only_that_order(): void
+    {
+        [, $tenant] = $this->createOperationalChild();
+        $client = Client::factory()->for($tenant)->create();
+
+        ServiceOrder::factory()->forClient($client)->create(['number' => 257, 'description' => 'Instalação']);
+        ServiceOrder::factory()->forClient($client)->create(['number' => 180, 'description' => 'Telefone (41) 99257-1103']);
+
+        Sanctum::actingAs($this->createAdmin($tenant));
+
+        foreach (['257', 'OS-257', 'OS 0257', '#257'] as $search) {
+            $this->getJson('/api/service-orders?search='.urlencode($search))
+                ->assertOk()
+                ->assertJsonCount(1, 'data');
+        }
+
+        // Sem OS com esse número, os dígitos continuam buscando na descrição.
+        $this->getJson('/api/service-orders?search=1103')
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
+    }
+
     public function test_rejects_vehicle_from_another_client(): void
     {
         [, $tenant] = $this->createOperationalChild();
