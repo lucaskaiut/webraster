@@ -1,12 +1,13 @@
 import { z } from 'zod'
 import { isValidCpfOrCnpj } from '@/shared/utils/document'
+import { INVALID_PHONE_MESSAGE, isValidPhone } from '@/shared/utils/mask'
 import { vehicleAlertConfigSchema } from '@/modules/vehicles/schemas/vehicle.schema'
 
 const tenantFields = z.object({
   name: z.string().min(1, 'Informe o nome'),
   document: z.string().refine((value) => isValidCpfOrCnpj(value), 'Informe um CPF ou CNPJ válido'),
   email: z.string().min(1, 'Informe o e-mail').email('Informe um e-mail válido'),
-  phone: z.string().min(1, 'Informe o telefone'),
+  phone: z.string().min(1, 'Informe o telefone').refine(isValidPhone, INVALID_PHONE_MESSAGE),
 })
 
 /** Situação e módulos da empresa filha, definidos pelo umbrella. */

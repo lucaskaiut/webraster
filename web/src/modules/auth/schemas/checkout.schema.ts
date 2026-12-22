@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { isValidCpfOrCnpj } from '@/shared/utils/document'
+import { INVALID_PHONE_MESSAGE, isValidPhone } from '@/shared/utils/mask'
 
 export const companyStepSchema = z.object({
   name: z.string().min(1, 'Informe o nome da empresa'),
@@ -7,7 +8,7 @@ export const companyStepSchema = z.object({
     .string()
     .min(1, 'Informe o CPF ou CNPJ')
     .refine(isValidCpfOrCnpj, 'Informe um CPF ou CNPJ válido'),
-  phone: z.string().min(10, 'Informe um telefone válido'),
+  phone: z.string().refine(isValidPhone, INVALID_PHONE_MESSAGE),
 })
 
 export type CompanyStepValues = z.infer<typeof companyStepSchema>

@@ -1,10 +1,11 @@
 import { z } from 'zod'
 import { isValidCpf } from '@/shared/utils/document'
+import { INVALID_PHONE_MESSAGE, isValidPhone } from '@/shared/utils/mask'
 
 const baseUserSchema = {
   name: z.string().min(1, 'Informe o nome'),
   email: z.string().min(1, 'Informe o e-mail').email('Informe um e-mail válido'),
-  phone: z.string(),
+  phone: z.string().refine((value) => !value || isValidPhone(value), INVALID_PHONE_MESSAGE),
   document: z.string().refine((value) => !value || isValidCpf(value), 'Informe um CPF válido'),
   type: z.enum(['staff', 'technician']),
   role_ids: z.array(z.number()).min(1, 'Selecione ao menos um perfil'),

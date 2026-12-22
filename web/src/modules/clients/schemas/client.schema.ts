@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { isValidCpfOrCnpj } from '@/shared/utils/document'
+import { INVALID_PHONE_MESSAGE, isValidPhone } from '@/shared/utils/mask'
 
 export const clientSchema = z.object({
   name: z.string().min(1, 'Informe o nome'),
@@ -19,7 +20,7 @@ export const clientSchema = z.object({
       (value) => !value || z.string().email().safeParse(value).success,
       'Informe um e-mail financeiro válido',
     ),
-  phone: z.string(),
+  phone: z.string().refine((value) => !value || isValidPhone(value), INVALID_PHONE_MESSAGE),
   street: z.string(),
   number: z.string(),
   complement: z.string(),

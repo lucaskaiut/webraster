@@ -1,4 +1,4 @@
-import { onlyDigits } from '@/shared/utils/document'
+import { onlyDigits } from './document.ts'
 
 /** Máscara progressiva de CPF: 000.000.000-00 */
 export function maskCpf(value: string): string {
@@ -35,9 +35,26 @@ export function maskCpfCnpj(value: string): string {
   return maskCnpj(digits)
 }
 
+/**
+ * DDD + número, sem o código do país (55) nem o zero da operadora. Só com mais
+ * de 11 dígitos dá para saber que o 55 é o código do país: também é um DDD.
+ */
+function phoneDigits(value: string): string {
+  const digits = onlyDigits(value).replace(/^0+/, '')
+
+  return (digits.length > 11 ? digits.replace(/^550*/, '') : digits).slice(0, 11)
+}
+
+export const INVALID_PHONE_MESSAGE = 'Número incompleto: informe o DDD e o número, sem o 55'
+
+/** Fixo (10 dígitos) ou celular (11, sempre com o 9 depois do DDD). */
+export function isValidPhone(value: string): boolean {
+  return /^[1-9]\d(9\d{8}|[2-9]\d{7})$/.test(phoneDigits(value))
+}
+
 /** Telefone BR: (00) 0000-0000 ou (00) 00000-0000 */
 export function maskPhone(value: string): string {
-  const digits = onlyDigits(value).slice(0, 11)
+  const digits = phoneDigits(value)
 
   if (digits.length === 0) return ''
   if (digits.length <= 2) return `(${digits}`
