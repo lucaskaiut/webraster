@@ -64,6 +64,60 @@ final class AsaasClient
     }
 
     /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    public function createInvoice(array $payload): array
+    {
+        return $this->request('post', '/invoices', $payload);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    public function updateInvoice(string $id, array $payload): array
+    {
+        return $this->request('put', '/invoices/'.$id, $payload);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function authorizeInvoice(string $id): array
+    {
+        return $this->request('post', '/invoices/'.$id.'/authorize');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getInvoice(string $id): array
+    {
+        return $this->request('get', '/invoices/'.$id);
+    }
+
+    /**
+     * @param  array<string, mixed>  $query
+     * @return array<string, mixed>
+     */
+    public function listInvoices(array $query): array
+    {
+        return $this->request('get', '/invoices', query: $query);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function listMunicipalServices(string $description): array
+    {
+        return $this->request('get', '/fiscalInfo/services', query: [
+            'description' => $description,
+            'limit' => 50,
+        ]);
+    }
+
+    /**
      * @param  array<string, mixed>|null  $payload
      * @param  array<string, mixed>  $query
      * @return array<string, mixed>

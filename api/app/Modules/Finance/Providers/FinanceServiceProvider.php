@@ -9,10 +9,13 @@ use App\Modules\Finance\Console\Commands\MarkOverdueBillingsCommand;
 use App\Modules\Finance\Console\Commands\NotifyDueSoonCommand;
 use App\Modules\Finance\Console\Commands\ProcessDelinquencyCommand;
 use App\Modules\Finance\Console\Commands\SendCollectionRemindersCommand;
+use App\Modules\Finance\Console\Commands\SyncFiscalInvoicesCommand;
 use App\Modules\Finance\Contracts\DeviceSuspensionProvider;
 use App\Modules\Finance\Contracts\FinanceNotificationChannel;
 use App\Modules\Finance\Events\InvoiceDueSoon;
 use App\Modules\Finance\Events\InvoiceOverdue;
+use App\Modules\Finance\Events\InvoicePaid;
+use App\Modules\Finance\Listeners\IssueFiscalInvoice;
 use App\Modules\Finance\Listeners\SendFinanceNotifications;
 use App\Modules\Finance\Services\ClientFinancialBlockService;
 use App\Modules\Finance\Services\FinanceNotificationService;
@@ -44,6 +47,7 @@ class FinanceServiceProvider extends ServiceProvider
     {
         Event::listen(InvoiceDueSoon::class, [SendFinanceNotifications::class, 'handleInvoiceDueSoon']);
         Event::listen(InvoiceOverdue::class, [SendFinanceNotifications::class, 'handleInvoiceOverdue']);
+        Event::listen(InvoicePaid::class, IssueFiscalInvoice::class);
 
         if ($this->app->runningInConsole()) {
             $this->commands([
@@ -52,6 +56,7 @@ class FinanceServiceProvider extends ServiceProvider
                 ProcessDelinquencyCommand::class,
                 NotifyDueSoonCommand::class,
                 SendCollectionRemindersCommand::class,
+                SyncFiscalInvoicesCommand::class,
             ]);
         }
     }

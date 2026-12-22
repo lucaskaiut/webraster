@@ -2,6 +2,7 @@
 
 namespace App\Modules\Client\Http\Requests;
 
+use App\Modules\Finance\Enums\FiscalInvoiceChannel;
 use App\Modules\Finance\Models\FinancePlan;
 use App\Modules\Vehicle\Models\Vehicle;
 use Illuminate\Foundation\Http\FormRequest;
@@ -25,6 +26,9 @@ class UpsertClientOrderRequest extends FormRequest
             'plan_id' => ['required', 'integer', Rule::exists('finance_plans', 'id')->whereNull('deleted_at')],
             'vehicle_ids' => ['sometimes', 'array'],
             'vehicle_ids.*' => ['integer', Rule::exists('vehicles', 'id')->whereNull('deleted_at')],
+            'nfse_enabled' => ['sometimes', 'boolean'],
+            'nfse_channels' => ['array', 'required_if_accepted:nfse_enabled'],
+            'nfse_channels.*' => ['string', 'distinct', Rule::in(FiscalInvoiceChannel::values())],
         ];
     }
 
@@ -36,6 +40,7 @@ class UpsertClientOrderRequest extends FormRequest
         return [
             'plan_id.required' => 'Selecione o plano do pedido.',
             'plan_id.exists' => 'Plano inválido.',
+            'nfse_channels.required_if_accepted' => 'Escolha ao menos um canal para enviar a nota fiscal.',
         ];
     }
 

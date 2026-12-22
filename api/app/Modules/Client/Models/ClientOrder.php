@@ -25,6 +25,8 @@ class ClientOrder extends Model
         'due_day',
         'periodicity',
         'total_cents',
+        'nfse_enabled',
+        'nfse_channels',
     ];
 
     protected function casts(): array
@@ -33,6 +35,8 @@ class ClientOrder extends Model
             'due_day' => 'integer',
             'periodicity' => BillingPeriodicity::class,
             'total_cents' => 'integer',
+            'nfse_enabled' => 'boolean',
+            'nfse_channels' => 'array',
         ];
     }
 

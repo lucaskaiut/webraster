@@ -44,6 +44,7 @@ use App\Modules\Finance\Http\Controllers\FinanceBillingController;
 use App\Modules\Finance\Http\Controllers\FinanceClientOverviewController;
 use App\Modules\Finance\Http\Controllers\FinanceCollectionSettingController;
 use App\Modules\Finance\Http\Controllers\FinanceDashboardController;
+use App\Modules\Finance\Http\Controllers\FinanceFiscalController;
 use App\Modules\Finance\Http\Controllers\FinancePaymentGatewayConfigController;
 use App\Modules\Finance\Http\Controllers\FinancePlanController;
 use App\Modules\Finance\Http\Controllers\FinancePortalController;
@@ -357,6 +358,13 @@ Route::middleware(['auth.multi:sanctum', 'tenant', 'client.scope', 'client.finan
 
     Route::get('finance/payment-gateway-config', [FinancePaymentGatewayConfigController::class, 'show'])->middleware('permission:finance-gateway-config.read');
     Route::match(['put', 'patch'], 'finance/payment-gateway-config', [FinancePaymentGatewayConfigController::class, 'update'])->middleware('permission:finance-gateway-config.update');
+
+    Route::get('finance/fiscal-settings', [FinanceFiscalController::class, 'show'])->middleware('permission:finance-gateway-config.read');
+    Route::match(['put', 'patch'], 'finance/fiscal-settings', [FinanceFiscalController::class, 'update'])->middleware('permission:finance-gateway-config.update');
+    Route::get('finance/fiscal-settings/services', [FinanceFiscalController::class, 'services'])->middleware('permission:finance-gateway-config.read');
+    Route::get('finance/clients/{client}/fiscal-invoices', [FinanceFiscalController::class, 'index'])->middleware('permission:finance-billing.read');
+    Route::post('finance/fiscal-invoices/{fiscalInvoice}/retry', [FinanceFiscalController::class, 'retry'])->middleware('permission:finance-billing.update');
+    Route::post('finance/fiscal-invoices/{fiscalInvoice}/resend', [FinanceFiscalController::class, 'resend'])->middleware('permission:finance-billing.update');
 
     Route::get('finance/collection-settings', [FinanceCollectionSettingController::class, 'show'])->middleware('permission:finance-collection-config.read');
     Route::match(['put', 'patch'], 'finance/collection-settings', [FinanceCollectionSettingController::class, 'update'])->middleware('permission:finance-collection-config.update');

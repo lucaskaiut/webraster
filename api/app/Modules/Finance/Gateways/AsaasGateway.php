@@ -3,24 +3,29 @@
 namespace App\Modules\Finance\Gateways;
 
 use App\Modules\Client\Models\Client;
+use App\Modules\Finance\Contracts\FiscalInvoiceGatewayInterface;
 use App\Modules\Finance\Contracts\PaymentGatewayInterface;
 use App\Modules\Finance\DTOs\CreateGatewayPaymentDTO;
 use App\Modules\Finance\DTOs\GatewayCustomerDTO;
+use App\Modules\Finance\DTOs\GatewayFiscalInvoiceDTO;
 use App\Modules\Finance\DTOs\GatewayPaymentDTO;
 use App\Modules\Finance\DTOs\GatewayWebhookEventDTO;
+use App\Modules\Finance\Enums\FiscalInvoiceStatus;
 use App\Modules\Finance\Enums\GatewayWebhookEventType;
 use App\Modules\Finance\Enums\PaymentMethod;
 use App\Modules\Finance\Gateways\Asaas\AsaasClient;
 use App\Modules\Finance\Gateways\Asaas\AsaasException;
 use App\Modules\Finance\Gateways\Asaas\AsaasPaymentMapper;
+use App\Modules\Finance\Models\FinanceFiscalSetting;
 use App\Modules\Finance\Models\FinanceGatewayCustomer;
 use App\Modules\Finance\Models\TenantPaymentGatewayConfig;
 use App\Modules\Tenant\Support\Facades\TenantContext;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-final class AsaasGateway implements PaymentGatewayInterface
+final class AsaasGateway implements FiscalInvoiceGatewayInterface, PaymentGatewayInterface
 {
     private const ENVIRONMENTS = [
         'sandbox' => 'https://api-sandbox.asaas.com/v3',
@@ -339,6 +344,145 @@ final class AsaasGateway implements PaymentGatewayInterface
             paymentExternalId: isset($payment['id']) ? (string) $payment['id'] : null,
             billingExternalReference: isset($payment['externalReference']) ? (string) $payment['externalReference'] : null,
             payload: $payload,
+        );
+    }
+
+    public function createFiscalInvoice(
+        string $customerExternalId,
+        string $externalReference,
+        int $amountCents,
+        string $description,
+        FinanceFiscalSetting $setting,
+    ): GatewayFiscalInvoiceDTO {
+        return $this->toFiscalInvoice($this->client()->createInvoice([
+            'customer' => $customerExternalId,
+            ...$this->fiscalPayload($externalReference, $amountCents, $description, $setting),
+        ]));
+    }
+
+    public function updateFiscalInvoice(
+        string $externalId,
+        string $externalReference,
+        int $amountCents,
+        string $description,
+        FinanceFiscalSetting $setting,
+    ): GatewayFiscalInvoiceDTO {
+        return $this->toFiscalInvoice($this->client()->updateInvoice(
+            $externalId,
+            $this->fiscalPayload($externalReference, $amountCents, $description, $setting),
+        ));
+    }
+
+    public function authorizeFiscalInvoice(string $externalId): GatewayFiscalInvoiceDTO
+    {
+        return $this->toFiscalInvoice($this->client()->authorizeInvoice($externalId));
+    }
+
+    public function getFiscalInvoice(string $externalId): GatewayFiscalInvoiceDTO
+    {
+        return $this->toFiscalInvoice($this->client()->getInvoice($externalId));
+    }
+
+    public function findFiscalInvoice(string $externalReference): ?GatewayFiscalInvoiceDTO
+    {
+        $list = $this->client()->listInvoices(['externalReference' => $externalReference, 'limit' => 10]);
+
+        foreach (is_array($list['data'] ?? null) ? $list['data'] : [] as $invoice) {
+            if (is_array($invoice) && ($invoice['externalReference'] ?? null) === $externalReference) {
+                return $this->toFiscalInvoice($invoice);
+            }
+        }
+
+        return null;
+    }
+
+    public function municipalServices(string $search): array
+    {
+        $list = $this->client()->listMunicipalServices($search);
+        $services = [];
+
+        foreach (is_array($list['data'] ?? null) ? $list['data'] : [] as $service) {
+            if (is_array($service) && filled($service['id'] ?? null)) {
+                $services[] = [
+                    'id' => (string) $service['id'],
+                    'description' => (string) ($service['description'] ?? $service['id']),
+                    'iss' => (float) ($service['issTax'] ?? 0),
+                ];
+            }
+        }
+
+        return $services;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function fiscalPayload(
+        string $externalReference,
+        int $amountCents,
+        string $description,
+        FinanceFiscalSetting $setting,
+    ): array {
+        $stored = is_array($setting->taxes) ? $setting->taxes : [];
+        $taxes = ['retainIss' => (bool) $setting->retain_iss];
+
+        foreach (FinanceFiscalSetting::RATES as $rate) {
+            $taxes[$rate] = (float) ($stored[$rate] ?? 0);
+        }
+
+        foreach (FinanceFiscalSetting::CODES as $code) {
+            if (filled($stored[$code] ?? null)) {
+                $taxes[$code] = (string) $stored[$code];
+            }
+        }
+
+        // Prefeituras com lista de serviços usam o id; as demais, o código.
+        $service = filled($setting->municipal_service_id)
+            ? ['municipalServiceId' => $setting->municipal_service_id]
+            : ['municipalServiceCode' => $setting->municipal_service_code];
+
+        return [
+            'serviceDescription' => $description,
+            'observations' => (string) ($setting->observations ?: $description),
+            'externalReference' => $externalReference,
+            'value' => round($amountCents / 100, 2),
+            'deductions' => 0,
+            'effectiveDate' => CarbonImmutable::now((string) config('scheduling.timezone'))->toDateString(),
+            ...$service,
+            'municipalServiceName' => $setting->municipal_service_name,
+            'taxes' => $taxes,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $invoice
+     */
+    private function toFiscalInvoice(array $invoice): GatewayFiscalInvoiceDTO
+    {
+        $id = (string) ($invoice['id'] ?? '');
+
+        if ($id === '') {
+            throw new AsaasException('O gateway não retornou o ID da nota fiscal.');
+        }
+
+        $remote = (string) ($invoice['status'] ?? '');
+        $status = match ($remote) {
+            'AUTHORIZED', 'PROCESSING_CANCELLATION', 'CANCELLATION_DENIED' => FiscalInvoiceStatus::AUTHORIZED,
+            'CANCELED' => FiscalInvoiceStatus::CANCELED,
+            'ERROR' => FiscalInvoiceStatus::ERROR,
+            default => FiscalInvoiceStatus::PROCESSING,
+        };
+
+        return new GatewayFiscalInvoiceDTO(
+            externalId: $id,
+            status: $status,
+            number: filled($invoice['number'] ?? null) ? (string) $invoice['number'] : null,
+            pdfUrl: filled($invoice['pdfUrl'] ?? null) ? (string) $invoice['pdfUrl'] : null,
+            xmlUrl: filled($invoice['xmlUrl'] ?? null) ? (string) $invoice['xmlUrl'] : null,
+            error: $status === FiscalInvoiceStatus::ERROR
+                ? (string) (($invoice['statusDescription'] ?? null) ?: 'A prefeitura recusou a nota fiscal.')
+                : null,
+            scheduled: $remote === 'SCHEDULED',
         );
     }
 

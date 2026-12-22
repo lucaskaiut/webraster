@@ -35,6 +35,8 @@ class ClientOrderResource extends JsonResource
             'periodicity_label' => $this->periodicity?->label(),
             'total_cents' => $this->total_cents,
             'total' => number_format($this->total_cents / 100, 2, '.', ''),
+            'nfse_enabled' => (bool) $this->nfse_enabled,
+            'nfse_channels' => $this->nfse_channels ?? [],
             'subscription_id' => $this->subscription?->uuid,
             'items' => $this->whenLoaded('items', fn () => $this->items->map(function ($item) {
                 return [

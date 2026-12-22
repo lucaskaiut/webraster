@@ -8,6 +8,7 @@ use App\Modules\Client\Models\ClientOrderItem;
 use App\Modules\Finance\Enums\PlanPricingType;
 use App\Modules\Finance\Models\FinancePlan;
 use App\Modules\Finance\Services\FinanceBillingService;
+use App\Modules\Finance\Services\FinanceFiscalSettingService;
 use App\Modules\Finance\Services\FinanceSubscriptionService;
 use App\Modules\Shared\Subscription\Enums\BillingPeriodicity;
 use App\Modules\User\Models\User;
@@ -25,6 +26,7 @@ class ClientOrderService
     public function __construct(
         private readonly FinanceSubscriptionService $subscriptions,
         private readonly FinanceBillingService $billings,
+        private readonly FinanceFiscalSettingService $fiscalSettings,
     ) {}
 
     public function currentForClient(Client $client): ?ClientOrder
@@ -65,6 +67,19 @@ class ClientOrderService
                 'periodicity' => $periodicity,
                 'total_cents' => $totalCents,
             ]);
+
+            // Ausente no payload = mantém a opção atual do pedido.
+            if (array_key_exists('nfse_enabled', $data)) {
+                $enabled = (bool) $data['nfse_enabled'];
+
+                if ($enabled && ! $order->nfse_enabled) {
+                    $this->fiscalSettings->assertReady();
+                }
+
+                $order->nfse_enabled = $enabled;
+                $order->nfse_channels = array_values($data['nfse_channels'] ?? $order->nfse_channels ?? []);
+            }
+
             $order->save();
 
             foreach ($order->items()->get() as $existing) {

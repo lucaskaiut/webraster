@@ -11,6 +11,7 @@ use App\Modules\Finance\Console\Commands\MarkOverdueBillingsCommand;
 use App\Modules\Finance\Console\Commands\NotifyDueSoonCommand;
 use App\Modules\Finance\Console\Commands\ProcessDelinquencyCommand;
 use App\Modules\Finance\Console\Commands\SendCollectionRemindersCommand;
+use App\Modules\Finance\Console\Commands\SyncFiscalInvoicesCommand;
 use App\Modules\Notification\Jobs\CheckPushReceiptsJob;
 use App\Modules\ServiceOrder\Console\Commands\SendServiceOrderRemindersCommand;
 use App\Modules\Tracking\Console\Commands\PruneTrackingDataCommand;
@@ -42,6 +43,9 @@ Schedule::command(SendCollectionRemindersCommand::class)
     ->dailyAt('09:00')
     ->timezone((string) config('scheduling.timezone'))
     ->withoutOverlapping();
+
+// A prefeitura autoriza a nota depois do pedido de emissão: acompanha e envia ao cliente.
+Schedule::command(SyncFiscalInvoicesCommand::class)->everyTenMinutes()->withoutOverlapping();
 
 Schedule::command(SendServiceOrderRemindersCommand::class)->everyMinute()->withoutOverlapping();
 
