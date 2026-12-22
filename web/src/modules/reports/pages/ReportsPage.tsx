@@ -458,9 +458,10 @@ export default function ReportsPage() {
                 />
               ) : (
                 <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
                     <RouteSummary label="Distância" value={formatMeters(routeStats.distanceMeters)} />
-                    <RouteSummary label="Tempo" value={formatRouteDuration(routeStats.durationMs)} />
+                    <RouteSummary label="Tempo em uso" value={formatRouteDuration(routeStats.activeMs)} />
+                    <RouteSummary label="Tempo parado" value={formatRouteDuration(routeStats.stoppedMs)} />
                     <RouteSummary label="Paradas" value={String(routeStats.stops)} />
                     <RouteSummary
                       label="Vel. máxima"

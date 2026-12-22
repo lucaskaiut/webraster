@@ -158,9 +158,10 @@ export function HistoryDrawer({
 
           {route.length > 0 && (
             <>
-              <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
                 <Summary label="Distância" value={formatMeters(stats.distanceMeters)} />
-                <Summary label="Tempo" value={formatDuration(stats.durationMs)} />
+                <Summary label="Tempo em uso" value={formatDuration(stats.activeMs)} />
+                <Summary label="Tempo parado" value={formatDuration(stats.stoppedMs)} />
                 <Summary label="Paradas" value={String(stats.stops)} />
                 <Summary
                   label="Vel. máxima"

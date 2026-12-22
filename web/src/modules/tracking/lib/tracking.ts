@@ -1,5 +1,6 @@
 import type { DeviceAlarm, GpsPosition, TrackingLiveVehicle } from '@/shared/types/models'
 import { parseIsoDate, type DateRange } from '@/shared/utils/date'
+import { haversineMeters, MOVING_KMH, speedKmh, summarizeRoute, type RouteStats } from './route-stats'
 
 export type FleetFilter =
   | 'all'
@@ -13,14 +14,7 @@ export type ConnectionStatus = 'online' | 'offline' | 'no_position'
 export type MotionStatus = 'moving' | 'stopped'
 export type FleetSort = 'recent' | 'oldest'
 
-const MOVING_KMH = 2
-const KNOTS_TO_KMH = 1.852
-
-export function speedKmh(speed: number | null | undefined): number | null {
-  if (speed === null || speed === undefined || Number.isNaN(speed)) return null
-
-  return speed * KNOTS_TO_KMH
-}
+export { haversineMeters, speedKmh, summarizeRoute, type RouteStats }
 
 export function formatSpeed(speed: number | null | undefined): string {
   const kmh = speedKmh(speed)
@@ -164,67 +158,6 @@ export function fleetStats(vehicles: TrackingLiveVehicle[]) {
     },
     { total: 0, online: 0, offline: 0, moving: 0, stopped: 0, noSignal: 0, withAlarm: 0 },
   )
-}
-
-export function haversineMeters(
-  from: Pick<GpsPosition, 'latitude' | 'longitude'>,
-  to: Pick<GpsPosition, 'latitude' | 'longitude'>,
-): number {
-  const toRad = (value: number) => (value * Math.PI) / 180
-  const earth = 6371000
-  const dLat = toRad(to.latitude - from.latitude)
-  const dLng = toRad(to.longitude - from.longitude)
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(from.latitude)) * Math.cos(toRad(to.latitude)) * Math.sin(dLng / 2) ** 2
-
-  return 2 * earth * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-}
-
-export interface RouteStats {
-  distanceMeters: number
-  durationMs: number
-  maxSpeedKmh: number | null
-  stops: number
-}
-
-export function summarizeRoute(route: GpsPosition[]): RouteStats {
-  if (route.length === 0) {
-    return { distanceMeters: 0, durationMs: 0, maxSpeedKmh: null, stops: 0 }
-  }
-
-  let distance = 0
-  let maxSpeed = 0
-  let stops = 0
-  let stopped = false
-
-  for (let index = 0; index < route.length; index += 1) {
-    const point = route[index]!
-    const kmh = speedKmh(point.speed) ?? 0
-    maxSpeed = Math.max(maxSpeed, kmh)
-
-    if (index > 0) {
-      distance += haversineMeters(route[index - 1]!, point)
-    }
-
-    const isStopped = kmh < MOVING_KMH
-    if (isStopped && !stopped) {
-      stops += 1
-      stopped = true
-    } else if (!isStopped) {
-      stopped = false
-    }
-  }
-
-  const first = new Date(route[0]!.recorded_at).getTime()
-  const last = new Date(route[route.length - 1]!.recorded_at).getTime()
-
-  return {
-    distanceMeters: distance,
-    durationMs: Math.max(0, last - first),
-    maxSpeedKmh: maxSpeed,
-    stops,
-  }
 }
 
 export interface DerivedEvent {
