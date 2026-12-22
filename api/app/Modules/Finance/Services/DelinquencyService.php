@@ -95,6 +95,7 @@ class DelinquencyService
     private function equipmentsForClient(int $clientId): Collection
     {
         $vehicleIds = Vehicle::query()
+            ->withoutClientScope()
             ->where('client_id', $clientId)
             ->pluck('id');
 
@@ -113,6 +114,7 @@ class DelinquencyService
     private function billingSuspendedEquipmentsForClient(int $clientId): Collection
     {
         $vehicleIds = Vehicle::query()
+            ->withoutClientScope()
             ->where('client_id', $clientId)
             ->pluck('id');
 

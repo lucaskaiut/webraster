@@ -16,6 +16,12 @@ class ClientScope implements Scope
             return;
         }
 
+        // Restrições extras do model para usuários do portal (ex.: ocultar
+        // redundâncias, que são exclusivas do monitoramento).
+        if (method_exists($model, 'constrainClientScope')) {
+            $model->constrainClientScope($builder);
+        }
+
         $column = method_exists($model, 'clientScopeColumn')
             ? $model->clientScopeColumn()
             : 'client_id';

@@ -93,13 +93,14 @@ class AlertDispatcher
      * - operadores do tenant (client_id nulo) recebem pelo Monitoramento;
      * - usuários do cliente recebem pelo In-app.
      * Push notifica as duas audiências; e-mail também. Quando o cliente
-     * silenciou o alerta no portal, os usuários do cliente saem da lista.
+     * silenciou o alerta no portal, ou o alerta é de uma redundância
+     * (exclusiva do monitoramento), os usuários do cliente saem da lista.
      */
     private function dispatchNotifications(Alert $alert, Vehicle $vehicle, AlertConfig $config): void
     {
         $recipients = $this->recipients->forVehicle($vehicle);
 
-        if ($this->configs->isClientSilenced($vehicle, $alert->type)) {
+        if ($vehicle->isRedundancy() || $this->configs->isClientSilenced($vehicle, $alert->type)) {
             $recipients = $recipients
                 ->reject(fn (User $user) => $user->client_id !== null)
                 ->values();

@@ -776,7 +776,8 @@ class TrackingService
     {
         PositionUpdated::dispatch(
             $equipment->tenant?->uuid,
-            $vehicle?->client?->uuid,
+            // Redundância é exclusiva do monitoramento: não vai ao canal do cliente.
+            $vehicle?->isRedundancy() ? null : $vehicle?->client?->uuid,
             [
                 'vehicle_id' => $vehicle?->uuid,
                 'equipment_id' => $equipment->uuid,

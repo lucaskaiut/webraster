@@ -11,6 +11,7 @@ use App\Modules\Shared\Models\Concerns\HasUuid;
 use App\Modules\Tenant\Models\Concerns\BelongsToTenant;
 use App\Modules\Tracking\Models\GpsPosition;
 use App\Modules\User\Models\User;
+use App\Modules\Vehicle\Models\Concerns\HidesRedundancyFromClient;
 use App\Modules\Vehicle\Models\Vehicle;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,6 +21,7 @@ class Alert extends Model
     use BelongsToClient;
     use BelongsToTenant;
     use HasUuid;
+    use HidesRedundancyFromClient;
 
     protected $fillable = [
         'client_id',

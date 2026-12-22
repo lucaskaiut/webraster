@@ -9,6 +9,7 @@ use App\Modules\Equipment\Models\Equipment;
 use App\Modules\Shared\Models\Concerns\HasUuid;
 use App\Modules\Tenant\Models\Concerns\BelongsToTenant;
 use Database\Factories\VehicleFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -117,6 +118,17 @@ class Vehicle extends Model
     public function clientScopeIncludesShared(): bool
     {
         return true;
+    }
+
+    /**
+     * Redundância é exclusiva do monitoramento: usuários do portal enxergam
+     * apenas o veículo principal.
+     *
+     * @param  Builder<self>  $builder
+     */
+    public function constrainClientScope(Builder $builder): void
+    {
+        $builder->whereNull($this->qualifyColumn('primary_vehicle_id'));
     }
 
     public function alertConfigs(): HasMany

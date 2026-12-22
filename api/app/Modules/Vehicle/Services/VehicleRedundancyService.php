@@ -146,7 +146,7 @@ class VehicleRedundancyService
             return;
         }
 
-        foreach ($primary->redundancies()->get() as $redundancy) {
+        foreach ($primary->redundancies()->withoutClientScope()->get() as $redundancy) {
             $this->delete($redundancy);
         }
     }
@@ -188,7 +188,10 @@ class VehicleRedundancyService
     {
         $primaryId = $vehicle->groupPrimaryId();
 
+        // Sem o escopo de cliente: ele oculta as redundâncias, mas a edição
+        // feita no portal também precisa chegar nelas.
         return Vehicle::query()
+            ->withoutClientScope()
             ->where(function ($query) use ($primaryId): void {
                 $query->whereKey($primaryId)->orWhere('primary_vehicle_id', $primaryId);
             })
