@@ -84,6 +84,7 @@ use App\Modules\Vehicle\Http\Controllers\VehicleFavoriteController;
 use App\Modules\VehicleData\Http\Controllers\VehicleDataConfigController;
 use App\Modules\VehicleData\Http\Controllers\VehicleDataController;
 use App\Modules\Webhook\Http\Controllers\WebhookController;
+use App\Modules\Wiki\Http\Controllers\WikiEquipmentController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function (): void {
@@ -462,6 +463,18 @@ Route::middleware(['auth.multi:sanctum', 'tenant', 'client.scope', 'client.finan
     Route::get('webhooks/{webhook}/logs', [WebhookController::class, 'logs'])->middleware('permission:webhook.read');
 
     Route::get('audit', [AuditLogController::class, 'index'])->middleware('permission:audit.view');
+
+    // Wiki de equipamentos: todas as empresas leem; só o umbrella edita.
+    Route::get('wiki/equipments', [WikiEquipmentController::class, 'index']);
+    Route::get('wiki/equipment-models/{wikiModel}', [WikiEquipmentController::class, 'show']);
+    Route::middleware(['tenant.umbrella', 'permission:tenant.update'])->prefix('wiki')->group(function (): void {
+        Route::post('manufacturers', [WikiEquipmentController::class, 'storeManufacturer']);
+        Route::put('manufacturers/{wikiManufacturer}', [WikiEquipmentController::class, 'updateManufacturer']);
+        Route::delete('manufacturers/{wikiManufacturer}', [WikiEquipmentController::class, 'destroyManufacturer']);
+        Route::post('manufacturers/{wikiManufacturer}/models', [WikiEquipmentController::class, 'storeModel']);
+        Route::put('equipment-models/{wikiModel}', [WikiEquipmentController::class, 'updateModel']);
+        Route::delete('equipment-models/{wikiModel}', [WikiEquipmentController::class, 'destroyModel']);
+    });
 
     // Consumo de APIs externas (Google, ...): dado de plataforma, só no umbrella.
     Route::middleware(['tenant.umbrella', 'permission:external-api.view'])->prefix('external-apis')->group(function (): void {
