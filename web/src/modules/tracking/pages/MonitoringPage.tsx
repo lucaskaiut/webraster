@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useTopbarSlot } from '@/app/layouts/topbar-slot'
 import { useTrackingLiveQuery } from '../hooks/useTracking'
 import { useTrackingRealtime } from '../hooks/useTrackingRealtime'
 import { useMapMarkerInfo } from '../hooks/useMapMarkerInfo'
 import type { GpsPosition } from '@/shared/types/models'
-import type { FleetFilter, FleetSort } from '../lib/tracking'
+import { matchesSearch, type FleetFilter, type FleetSort } from '../lib/tracking'
 import { FleetPanel, FleetPanelToggle } from '../components/FleetPanel'
 import { HistoryDrawer } from '../components/HistoryDrawer'
 import { MonitoringHeader } from '../components/MonitoringHeader'
@@ -13,6 +13,7 @@ import { TrackingMap } from '../components/TrackingMap'
 import { VehicleInfoPanel } from '../components/VehicleInfoPanel'
 import { useGeofencesMapQuery } from '@/modules/geofences/hooks/useGeofences'
 import { usePoisMapQuery } from '@/modules/pois/hooks/usePois'
+import { useDebounce } from '@/shared/hooks/useDebounce'
 import { usePermissions } from '@/shared/hooks/usePermissions'
 import { Permission } from '@/shared/constants/permissions'
 
@@ -57,6 +58,12 @@ export default function MonitoringPage() {
     () => vehicles.find((item) => item.id === selectedId) ?? null,
     [vehicles, selectedId],
   )
+  // A busca da lista também vale para o mapa: só aparecem os encontrados.
+  const mapVehicles = useMemo(() => {
+    if (onlySelected && selected) return [selected]
+
+    return vehicles.filter((vehicle) => matchesSearch(vehicle, search))
+  }, [vehicles, search, onlySelected, selected])
   const playbackPosition = route[playbackIndex] ?? null
 
   useEffect(() => {
@@ -95,6 +102,17 @@ export default function MonitoringPage() {
   const requestFit = useCallback((target: 'fleet' | 'vehicle' | 'route') => {
     setFitRequest((current) => ({ id: (current?.id ?? 0) + 1, target }))
   }, [])
+
+  // Enquadra os encontrados quando a digitação para (ou a frota, ao limpar).
+  const settledSearch = useDebounce(search.trim())
+  const framedSearchRef = useRef(settledSearch)
+
+  useEffect(() => {
+    if (framedSearchRef.current === settledSearch) return
+    framedSearchRef.current = settledSearch
+
+    if (mapVehicles.some((vehicle) => vehicle.position)) requestFit('fleet')
+  }, [settledSearch, mapVehicles, requestFit])
 
   const handleSelect = useCallback((id: string) => {
     setSelectedId(id)
@@ -164,7 +182,7 @@ export default function MonitoringPage() {
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="relative min-h-0 flex-1">
         <TrackingMap
-          vehicles={onlySelected && selected ? [selected] : vehicles}
+          vehicles={mapVehicles}
           selectedId={selectedId}
           onSelect={handleSelect}
           route={route}
