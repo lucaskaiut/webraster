@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 import { cn } from '@/shared/utils/cn'
 import type { SortCriterion } from '@/shared/utils/table-sort'
 import { Card } from './Card'
+import { HorizontalScroll } from './HorizontalScroll'
 import { Skeleton } from './Skeleton'
 
 export interface Column<T> {
@@ -99,63 +100,64 @@ export function DataTable<T>({
 }: DataTableProps<T>) {
   const showEmpty = !loading && rows.length === 0
 
+  const table = (
+    <table className="min-w-full text-sm">
+      {caption && <caption className="sr-only">{caption}</caption>}
+      <thead className={cn(fillHeight && 'sticky top-0 z-10')}>
+        <tr className="bg-surface-2/95 text-left text-xs tracking-wide text-muted uppercase backdrop-blur-sm">
+          {columns.map((column) => (
+            <th key={column.key} scope="col" className={cn('px-5 py-3 font-medium', column.className)}>
+              {column.sortable && onSort ? (
+                <SortableHeader column={column} sort={sort} onSort={onSort} />
+              ) : (
+                column.header
+              )}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {loading
+          ? Array.from({ length: skeletonRows }).map((_, index) => (
+              <tr key={index} className="shadow-[inset_0_1px_0_var(--app-surface-2)]">
+                {columns.map((column) => (
+                  <td key={column.key} className="px-5 py-4">
+                    <Skeleton className="h-4 w-full max-w-40" />
+                  </td>
+                ))}
+              </tr>
+            ))
+          : rows.map((row) => (
+              <tr
+                key={rowKey(row)}
+                className={cn(
+                  'shadow-[inset_0_1px_0_var(--app-surface-2)] transition-colors hover:bg-surface-2/40',
+                  onRowClick && 'cursor-pointer',
+                )}
+                onClick={onRowClick ? () => onRowClick(row) : undefined}
+              >
+                {columns.map((column) => (
+                  <td key={column.key} className={cn('px-5 py-3.5 align-middle', column.className)}>
+                    {column.render(row)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+      </tbody>
+    </table>
+  )
+
   return (
     <Card
       data-slot="data-table-root"
       {...(fillHeight ? { 'data-fill-height': 'true' as const } : {})}
-      className={cn('overflow-hidden', fillHeight && 'flex min-h-0 flex-col', className)}
+      className={cn(fillHeight ? 'flex min-h-0 flex-col overflow-hidden' : 'overflow-clip', className)}
     >
-      <div
-        className={cn(
-          'overflow-x-auto',
-          fillHeight && 'min-h-0 flex-1 overflow-y-auto overscroll-contain',
-        )}
-      >
-        <table className="min-w-full text-sm">
-          {caption && <caption className="sr-only">{caption}</caption>}
-          <thead className={cn(fillHeight && 'sticky top-0 z-10')}>
-            <tr className="bg-surface-2/95 text-left text-xs tracking-wide text-muted uppercase backdrop-blur-sm">
-              {columns.map((column) => (
-                <th key={column.key} scope="col" className={cn('px-5 py-3 font-medium', column.className)}>
-                  {column.sortable && onSort ? (
-                    <SortableHeader column={column} sort={sort} onSort={onSort} />
-                  ) : (
-                    column.header
-                  )}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {loading
-              ? Array.from({ length: skeletonRows }).map((_, index) => (
-                  <tr key={index} className="shadow-[inset_0_1px_0_var(--app-surface-2)]">
-                    {columns.map((column) => (
-                      <td key={column.key} className="px-5 py-4">
-                        <Skeleton className="h-4 w-full max-w-40" />
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              : rows.map((row) => (
-                  <tr
-                    key={rowKey(row)}
-                    className={cn(
-                      'shadow-[inset_0_1px_0_var(--app-surface-2)] transition-colors hover:bg-surface-2/40',
-                      onRowClick && 'cursor-pointer',
-                    )}
-                    onClick={onRowClick ? () => onRowClick(row) : undefined}
-                  >
-                    {columns.map((column) => (
-                      <td key={column.key} className={cn('px-5 py-3.5 align-middle', column.className)}>
-                        {column.render(row)}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-          </tbody>
-        </table>
-      </div>
+      {fillHeight ? (
+        <div className="min-h-0 flex-1 overflow-auto overscroll-contain">{table}</div>
+      ) : (
+        <HorizontalScroll>{table}</HorizontalScroll>
+      )}
       {showEmpty && emptyState}
     </Card>
   )

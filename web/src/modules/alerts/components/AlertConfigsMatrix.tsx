@@ -1,5 +1,5 @@
 import { useController, useFieldArray, useFormContext, type FieldArrayPath, type FieldValues } from 'react-hook-form'
-import { Switch } from '@/shared/design-system'
+import { HorizontalScroll, Switch } from '@/shared/design-system'
 import { VEHICLE_ALERT_TYPES, type VehicleAlertTypeOption } from '../lib/alert-types'
 
 interface AlertConfigsMatrixProps {
@@ -145,7 +145,7 @@ export function AlertConfigsMatrix({
 
   return (
     <div className="space-y-6">
-      <div className="overflow-x-auto">
+      <HorizontalScroll>
         <div className="min-w-[720px] space-y-2">
           <AlertMatrixHeader />
           {generalFields.map(({ field, index, option }) => (
@@ -157,7 +157,7 @@ export function AlertConfigsMatrix({
             />
           ))}
         </div>
-      </div>
+      </HorizontalScroll>
 
       {showDeviceAlarms && (
         <div className="space-y-3">
@@ -166,7 +166,7 @@ export function AlertConfigsMatrix({
             <p className="mt-0.5 text-[13px] text-muted">{deviceHint}</p>
           </div>
 
-          <div className="overflow-x-auto">
+          <HorizontalScroll>
             <div className="min-w-[720px] space-y-2">
               <AlertMatrixHeader />
               {deviceFields.map((field, offset) => {
@@ -182,7 +182,7 @@ export function AlertConfigsMatrix({
                 )
               })}
             </div>
-          </div>
+          </HorizontalScroll>
         </div>
       )}
     </div>

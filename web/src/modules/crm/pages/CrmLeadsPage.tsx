@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Page, PageContent, PageHeader, Spinner, Input } from '@/shared/design-system'
+import { Page, PageContent, PageHeader, HorizontalScroll, Spinner, Input } from '@/shared/design-system'
 import { formatDateTime } from '@/shared/utils/format'
 import { useCrmLeadsQuery, useCrmPipelinesQuery } from '../hooks/useCrm'
 import { resolveDefaultPipeline } from '../lib/pipeline'
@@ -27,7 +27,7 @@ export default function CrmLeadsPage() {
         ) : leads.length === 0 ? (
           <p className="text-muted">Nenhum lead encontrado.</p>
         ) : (
-          <div className="overflow-x-auto rounded-2xl bg-surface shadow-card">
+          <HorizontalScroll className="rounded-2xl bg-surface shadow-card">
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead className="bg-surface-2/80 text-muted">
                 <tr>
@@ -56,7 +56,7 @@ export default function CrmLeadsPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </HorizontalScroll>
         )}
       </PageContent>
     </Page>

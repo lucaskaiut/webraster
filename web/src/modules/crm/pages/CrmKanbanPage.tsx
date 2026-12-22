@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type DragEvent } from 'react'
 import { Link } from 'react-router'
-import { Page, PageContent, PageHeader, Spinner } from '@/shared/design-system'
+import { HorizontalScroll, Page, PageContent, PageHeader, Spinner } from '@/shared/design-system'
 import { Permission } from '@/shared/constants/permissions'
 import { usePermissions } from '@/shared/hooks/usePermissions'
 import { formatDateTime } from '@/shared/utils/format'
@@ -77,7 +77,7 @@ export default function CrmKanbanPage() {
             )}
           </p>
         ) : (
-          <div className="flex gap-3 overflow-x-auto pb-2">
+          <HorizontalScroll className="flex gap-3 pb-2">
             {stages.map((stage) => {
               const items = kanbanQuery.data?.[stage.id] ?? []
               return (
@@ -140,7 +140,7 @@ export default function CrmKanbanPage() {
                 </section>
               )
             })}
-          </div>
+          </HorizontalScroll>
         )}
       </PageContent>
 
