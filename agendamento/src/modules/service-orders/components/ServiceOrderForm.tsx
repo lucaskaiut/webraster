@@ -100,6 +100,9 @@ export function ServiceOrderForm({ submitting, onSubmit }: ServiceOrderFormProps
     resolver: zodResolver(serviceOrderSchema),
     defaultValues: {
       address: '',
+      confirmed_address: '',
+      latitude: null,
+      longitude: null,
       address_reference: '',
       contact_phone: '',
       service_id: '',
@@ -131,6 +134,9 @@ export function ServiceOrderForm({ submitting, onSubmit }: ServiceOrderFormProps
   const handleSubmit = async (values: ServiceOrderFormValues) => {
     const payload: ServiceOrderPayload = {
       address: values.address.trim(),
+      ...(values.latitude !== null && values.longitude !== null
+        ? { latitude: values.latitude, longitude: values.longitude }
+        : {}),
       address_reference: values.address_reference?.trim() || null,
       contact_phone: values.contact_phone.replace(/\D/g, ''),
       technician_id: values.technician_id || null,
@@ -192,11 +198,14 @@ export function ServiceOrderForm({ submitting, onSubmit }: ServiceOrderFormProps
             <div className="grid gap-4 lg:grid-cols-3">
               <AddressAutocompleteField
                 name="address"
+                confirmedName="confirmed_address"
+                latitudeName="latitude"
+                longitudeName="longitude"
                 label="Endereço"
                 required
                 className="lg:col-span-2"
                 placeholder="Digite ao menos 2 palavras do endereço"
-                hint="Selecione uma sugestão para gravar o endereço completo."
+                hint="É obrigatório escolher uma das sugestões da lista."
               />
               <TextField
                 name="address_reference"

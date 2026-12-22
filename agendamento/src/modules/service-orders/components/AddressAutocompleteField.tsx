@@ -19,6 +19,13 @@ function hasMinimumWords(value: string): boolean {
 
 interface AddressAutocompleteFieldProps {
   name: string
+  /**
+   * Campos preenchidos somente quando uma sugestão é escolhida; qualquer
+   * digitação depois disso os limpa.
+   */
+  confirmedName: string
+  latitudeName: string
+  longitudeName: string
   label?: string
   hint?: string
   required?: boolean
@@ -29,12 +36,22 @@ interface AddressAutocompleteFieldProps {
 
 /**
  * Campo de endereço com sugestões (Google Places, com fallback para
- * OpenStreetMap). O texto livre continua permitido; as sugestões só são
- * buscadas depois de duas palavras e, ao escolher uma, o endereço completo
- * é gravado.
+ * OpenStreetMap). A escolha de uma sugestão é obrigatória: o texto digitado
+ * serve só para buscar, porque ruas de mesmo nome existem em várias cidades.
  */
-export function AddressAutocompleteField(props: AddressAutocompleteFieldProps) {
-  const { control } = useFormContext()
+export function AddressAutocompleteField({
+  confirmedName,
+  latitudeName,
+  longitudeName,
+  ...props
+}: AddressAutocompleteFieldProps) {
+  const { control, setValue } = useFormContext()
+
+  const confirm = (suggestion: AddressSuggestion | null) => {
+    setValue(confirmedName, suggestion?.address ?? '')
+    setValue(latitudeName, suggestion?.latitude ?? null)
+    setValue(longitudeName, suggestion?.longitude ?? null)
+  }
 
   return (
     <Controller
@@ -46,6 +63,7 @@ export function AddressAutocompleteField(props: AddressAutocompleteFieldProps) {
           id={props.name}
           value={(field.value as string) ?? ''}
           onChange={field.onChange}
+          onConfirm={confirm}
           onBlur={field.onBlur}
           inputRef={field.ref}
           error={fieldState.error?.message}
@@ -55,10 +73,16 @@ export function AddressAutocompleteField(props: AddressAutocompleteFieldProps) {
   )
 }
 
-interface AddressAutocompleteInputProps extends AddressAutocompleteFieldProps {
+interface AddressAutocompleteInputProps
+  extends Omit<
+    AddressAutocompleteFieldProps,
+    'confirmedName' | 'latitudeName' | 'longitudeName'
+  > {
   id: string
   value: string
   onChange: (value: string) => void
+  /** Sugestão escolhida, ou null quando o texto volta a ser digitado. */
+  onConfirm: (suggestion: AddressSuggestion | null) => void
   onBlur: () => void
   inputRef: Ref<HTMLInputElement>
   error?: string
@@ -68,6 +92,7 @@ function AddressAutocompleteInput({
   id,
   value,
   onChange,
+  onConfirm,
   onBlur,
   inputRef,
   error,
@@ -90,7 +115,7 @@ function AddressAutocompleteInput({
   const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([])
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
-  const [highlight, setHighlight] = useState(0)
+  const [highlight, setHighlight] = useState(-1)
 
   const term = value.trim()
   const selected = selectedRef.current === term
@@ -117,7 +142,7 @@ function AddressAutocompleteInput({
           if (requestId !== requestIdRef.current) return
 
           setSuggestions(results)
-          setHighlight(0)
+          setHighlight(-1)
         })
         .catch(() => {
           if (requestId !== requestIdRef.current) return
@@ -149,6 +174,8 @@ function AddressAutocompleteInput({
   const selectSuggestion = (suggestion: AddressSuggestion) => {
     selectedRef.current = suggestion.address
     setHasTyped(false)
+    // Antes do onChange: a validação do endereço depende da confirmação.
+    onConfirm(suggestion)
     onChange(suggestion.address)
     setOpen(false)
     setSuggestions([])
@@ -172,17 +199,13 @@ function AddressAutocompleteInput({
       event.preventDefault()
       setHighlight((current) => Math.max(current - 1, 0))
     } else if (event.key === 'Enter') {
+      // Enter só escolhe a sugestão destacada pelo usuário; nunca aceita o
+      // texto digitado nem a primeira da lista por engano.
+      if (showDropdown) event.preventDefault()
+
       const suggestion = suggestions[highlight]
 
-      if (suggestion) {
-        // Evita submeter o formulário ao escolher uma sugestão.
-        event.preventDefault()
-        selectSuggestion(suggestion)
-      } else if (loading) {
-        event.preventDefault()
-      } else {
-        setOpen(false)
-      }
+      if (suggestion) selectSuggestion(suggestion)
     } else if (event.key === 'Escape') {
       event.preventDefault()
       setOpen(false)
@@ -226,6 +249,7 @@ function AddressAutocompleteInput({
           onChange={(event) => {
             setOpen(true)
             setHasTyped(true)
+            onConfirm(null)
             onChange(event.target.value)
           }}
           onFocus={() => {
@@ -257,8 +281,8 @@ function AddressAutocompleteInput({
             {!loading && suggestions.length === 0 && (
               <li className="px-3 py-2 text-sm text-subtle">
                 {failed
-                  ? 'Não foi possível buscar endereços agora. Você pode digitar manualmente.'
-                  : 'Nenhum endereço encontrado. Você pode digitar manualmente.'}
+                  ? 'Não foi possível buscar endereços agora. Tente novamente em instantes.'
+                  : 'Nenhum endereço encontrado. Revise a rua, o número e a cidade.'}
               </li>
             )}
 
@@ -296,7 +320,7 @@ function AddressAutocompleteInput({
             ))}
 
             <li className="px-3 py-1.5 text-[10px] text-subtle">
-              Sugestões de endereço
+              Escolha uma das sugestões para confirmar o endereço
             </li>
           </ul>
         )}

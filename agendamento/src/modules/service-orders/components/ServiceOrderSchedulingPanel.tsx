@@ -28,7 +28,7 @@ import {
   type ScheduleSlotView,
 } from '../lib/schedule'
 import { useScheduleAvailability } from '../hooks/useScheduleAvailability'
-import type { ServiceOrderFormValues } from '../schemas/service-order.schema'
+import { isAddressConfirmed, type ServiceOrderFormValues } from '../schemas/service-order.schema'
 
 const DURATION_SOURCE_LABELS: Record<ScheduleEstimate['duration_source'], string> = {
   manual: 'informada manualmente',
@@ -104,6 +104,7 @@ export function ServiceOrderSchedulingPanel({
 }: ServiceOrderSchedulingPanelProps) {
   const form = useFormContext<ServiceOrderFormValues>()
   const address = useWatch({ control: form.control, name: 'address' })
+  const confirmedAddress = useWatch({ control: form.control, name: 'confirmed_address' })
   const technicianId = useWatch({ control: form.control, name: 'technician_id' })
   const scheduledStartAt = useWatch({ control: form.control, name: 'scheduled_start_at' })
 
@@ -122,11 +123,16 @@ export function ServiceOrderSchedulingPanel({
   const detailRequestRef = useRef(0)
   const confirmingRef = useRef(false)
 
-  const trimmedAddress = address?.trim() || null
+  // Sem sugestão escolhida não há horários: o cálculo usaria a cidade errada.
+  const trimmedAddress = isAddressConfirmed({ address, confirmed_address: confirmedAddress })
+    ? address.trim()
+    : null
 
   const requestRef = useRef<Omit<ScheduleEstimatePayload, 'date' | 'scheduled_start_at'>>({})
   requestRef.current = {
     address: trimmedAddress,
+    latitude: trimmedAddress ? form.getValues('latitude') : null,
+    longitude: trimmedAddress ? form.getValues('longitude') : null,
     technician_id: technicianId || null,
     items: serviceId ? [{ service_id: serviceId, quantity: 1 }] : [],
   }
@@ -382,7 +388,11 @@ export function ServiceOrderSchedulingPanel({
         {(!trimmedAddress || !serviceId) && (
           <div className="mt-4 flex items-start gap-2 rounded-lg bg-surface px-3 py-2.5 text-sm text-muted">
             <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <p>Informe o endereço e o serviço para calcular os horários disponíveis.</p>
+            <p>
+              {address?.trim() && !trimmedAddress
+                ? 'Escolha uma das sugestões de endereço para calcular os horários disponíveis.'
+                : 'Informe o endereço e o serviço para calcular os horários disponíveis.'}
+            </p>
           </div>
         )}
 

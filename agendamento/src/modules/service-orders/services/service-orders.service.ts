@@ -37,6 +37,9 @@ export interface ServiceOrderPayload {
   scheduled_start_at?: string | null
   scheduled_end_at?: string | null
   address?: string | null
+  /** Coordenadas da sugestão de endereço escolhida. */
+  latitude?: number | null
+  longitude?: number | null
   address_reference?: string | null
   contact_phone?: string | null
   estimated_duration_minutes?: number | null
@@ -57,6 +60,8 @@ export interface ScheduleEstimatePayload {
   scheduled_start_at?: string | null
   client_id?: string | null
   address?: string | null
+  latitude?: number | null
+  longitude?: number | null
   technician_id?: string | null
   service_order_id?: string | null
   duration_minutes?: number | null

@@ -1,11 +1,26 @@
 import { z } from 'zod'
 
-export const serviceOrderSchema = z.object({
+/** O endereço só vale quando veio de uma sugestão escolhida na lista. */
+export function isAddressConfirmed(values: {
+  address?: string
+  confirmed_address?: string
+}): boolean {
+  const address = values.address?.trim()
+
+  return Boolean(address) && address === values.confirmed_address?.trim()
+}
+
+export const serviceOrderSchema = z
+  .object({
   address: z
     .string()
     .trim()
     .min(1, 'Informe o endereço do atendimento')
     .max(500, 'Máximo de 500 caracteres'),
+  // Preenchidos ao escolher uma sugestão; o texto digitado não vale como endereço.
+  confirmed_address: z.string(),
+  latitude: z.number().nullable(),
+  longitude: z.number().nullable(),
   address_reference: z
     .string()
     .trim()
@@ -23,5 +38,11 @@ export const serviceOrderSchema = z.object({
   scheduled_end_at: z.string().optional().or(z.literal('')),
   description: z.string().trim().max(5000, 'Máximo de 5000 caracteres').optional().or(z.literal('')),
 })
+  .refine((values) => !values.address || isAddressConfirmed(values), {
+    path: ['address'],
+    message: 'Escolha uma das sugestões de endereço da lista',
+    // Mostra junto com os demais erros do formulário.
+    when: () => true,
+  })
 
 export type ServiceOrderFormValues = z.infer<typeof serviceOrderSchema>
