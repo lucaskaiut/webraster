@@ -8,6 +8,7 @@ use App\Modules\ServiceOrder\Models\ServiceOrder;
 use App\Modules\User\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\InteractsWithTenants;
 use Tests\TestCase;
 
@@ -34,6 +35,24 @@ class ServiceOrderContactWhatsappTest extends TestCase
             ])
             ->assertCreated()
             ->assertJsonPath('data.contact_phone', '41999998888');
+    }
+
+    #[TestWith(['+55 (41) 99999-8888', '41999998888'])]
+    #[TestWith(['554133334444', '4133334444'])]
+    #[TestWith(['041 99999-8888', '41999998888'])]
+    #[TestWith(['(55) 99999-8888', '55999998888'])]
+    #[TestWith(['+55 55 99999-8888', '55999998888'])]
+    public function test_contact_phone_is_stored_without_country_code(string $typed, string $stored): void
+    {
+        [, $tenant] = $this->createOperationalChild();
+        $client = Client::factory()->for($tenant)->create();
+        $order = ServiceOrder::factory()->forClient($client)->create();
+        Sanctum::actingAs($this->createAdmin($tenant));
+
+        $this->withHeader('X-Panel', 'agendamento')
+            ->putJson("/api/service-orders/{$order->uuid}", ['contact_phone' => $typed])
+            ->assertOk()
+            ->assertJsonPath('data.contact_phone', $stored);
     }
 
     public function test_web_panel_keeps_contact_phone_optional(): void

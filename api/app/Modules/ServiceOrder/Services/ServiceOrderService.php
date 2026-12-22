@@ -798,7 +798,10 @@ class ServiceOrderService
         }
 
         if (array_key_exists('contact_phone', $payload)) {
-            $digits = preg_replace('/\D+/', '', (string) $payload['contact_phone']);
+            // Guarda DDD + número: o código do país (55) é acrescentado só na
+            // hora de abrir o WhatsApp.
+            $digits = ltrim((string) preg_replace('/\D+/', '', (string) $payload['contact_phone']), '0');
+            $digits = preg_replace('/^550*(\d{10,11})$/', '$1', $digits);
             $payload['contact_phone'] = $digits !== '' ? $digits : null;
         }
 
