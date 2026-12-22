@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { cn } from '@/shared/utils/cn'
 import type { SortCriterion } from '@/shared/utils/table-sort'
 import { Card } from './Card'
@@ -26,7 +27,10 @@ export interface DataTableProps<T> {
   emptyState?: ReactNode
   caption?: string
   onRowClick?: (row: T) => void
-  /** Preenche a altura disponível no layout de listagem e rola o corpo da tabela. */
+  /**
+   * Preenche a altura disponível no layout de listagem e rola o corpo da
+   * tabela. Em telas pequenas a lista cresce inteira e quem rola é a página.
+   */
   fillHeight?: boolean
   className?: string
   /** Critérios de ordenação ativos (a ordem define a prioridade). */
@@ -93,11 +97,13 @@ export function DataTable<T>({
   emptyState,
   caption,
   onRowClick,
-  fillHeight = false,
+  fillHeight: fillHeightProp = false,
   className,
   sort = [],
   onSort,
 }: DataTableProps<T>) {
+  const largeScreen = useMediaQuery('(min-width: 1024px)')
+  const fillHeight = fillHeightProp && largeScreen
   const showEmpty = !loading && rows.length === 0
 
   const table = (
@@ -106,7 +112,7 @@ export function DataTable<T>({
       <thead className={cn(fillHeight && 'sticky top-0 z-10')}>
         <tr className="bg-surface-2/95 text-left text-xs tracking-wide text-muted uppercase backdrop-blur-sm">
           {columns.map((column) => (
-            <th key={column.key} scope="col" className={cn('px-5 py-3 font-medium', column.className)}>
+            <th key={column.key} scope="col" className={cn('px-4 py-2.5 font-medium', column.className)}>
               {column.sortable && onSort ? (
                 <SortableHeader column={column} sort={sort} onSort={onSort} />
               ) : (
@@ -121,7 +127,7 @@ export function DataTable<T>({
           ? Array.from({ length: skeletonRows }).map((_, index) => (
               <tr key={index} className="shadow-[inset_0_1px_0_var(--app-surface-2)]">
                 {columns.map((column) => (
-                  <td key={column.key} className="px-5 py-4">
+                  <td key={column.key} className="px-4 py-3">
                     <Skeleton className="h-4 w-full max-w-40" />
                   </td>
                 ))}
@@ -137,7 +143,7 @@ export function DataTable<T>({
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
               >
                 {columns.map((column) => (
-                  <td key={column.key} className={cn('px-5 py-3.5 align-middle', column.className)}>
+                  <td key={column.key} className={cn('px-4 py-2.5 align-middle', column.className)}>
                     {column.render(row)}
                   </td>
                 ))}

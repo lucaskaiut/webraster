@@ -7,7 +7,7 @@ export function FilterBar({ children, className }: { children: ReactNode; classN
   return (
     <div
       className={cn(
-        'flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between',
+        'flex shrink-0 flex-col gap-3 max-sm:[&_select]:w-full sm:flex-row sm:items-center sm:justify-between',
         className,
       )}
     >

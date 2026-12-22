@@ -5,7 +5,14 @@ import { Breadcrumb, type BreadcrumbItem } from './Breadcrumb'
 export function Page({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
-      className={cn('flex min-h-0 flex-1 flex-col gap-6 overflow-hidden pb-6', className)}
+      className={cn(
+        'flex min-h-0 flex-1 flex-col gap-6 overflow-hidden pb-6',
+        // Listagens: menos espaço em volta para sobrar mais lista. Em telas
+        // pequenas a página inteira rola, em vez de só um pedaço da tabela.
+        'has-[[data-page-variant=table]]:gap-4 has-[[data-page-variant=table]]:pb-3',
+        'max-lg:has-[[data-page-variant=table]]:overflow-y-auto',
+        className,
+      )}
       {...props}
     />
   )
@@ -43,11 +50,13 @@ export function PageContent({
 }: ComponentProps<'div'> & { variant?: 'default' | 'table' }) {
   return (
     <div
+      data-page-variant={variant}
       className={cn(
-        'flex min-h-0 flex-col gap-5',
+        'flex min-h-0 flex-col',
+        variant === 'default' ? 'gap-5' : 'gap-3',
         variant === 'default' && 'flex-1 overflow-y-auto overscroll-contain',
         variant === 'table' &&
-          'flex-1 overflow-hidden [&_[data-slot=data-table-root][data-fill-height=true]]:min-h-0 [&_[data-slot=data-table-root][data-fill-height=true]]:flex-1',
+          'max-lg:shrink-0 lg:flex-1 lg:overflow-hidden [&_[data-slot=data-table-root][data-fill-height=true]]:min-h-0 [&_[data-slot=data-table-root][data-fill-height=true]]:flex-1',
         className,
       )}
       {...props}
@@ -56,7 +65,7 @@ export function PageContent({
 }
 
 export function Container({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('mx-auto w-full px-6 lg:px-10', className)} {...props} />
+  return <div className={cn('mx-auto w-full px-4 sm:px-6', className)} {...props} />
 }
 
 export function Section({

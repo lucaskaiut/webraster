@@ -1,7 +1,14 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/shared/utils/cn'
 
+const MENU_GAP = 8
+
+/**
+ * Menu suspenso. É desenhado sobre a página (portal), para não ser cortado
+ * pela rolagem de tabelas, e abre para cima quando não cabe embaixo.
+ */
 export function Dropdown({
   trigger,
   children,
@@ -15,13 +22,43 @@ export function Dropdown({
 }) {
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const [style, setStyle] = useState<CSSProperties>({ visibility: 'hidden' })
+
+  useLayoutEffect(() => {
+    const trigger = containerRef.current?.getBoundingClientRect()
+    const menu = menuRef.current
+    if (!open || !trigger || !menu) return
+
+    const below = window.innerHeight - trigger.bottom - MENU_GAP * 2
+    const above = trigger.top - MENU_GAP * 2
+    const upwards = menu.scrollHeight > below && above > below
+    const left = align === 'end' ? trigger.right - menu.offsetWidth : trigger.left
+
+    setStyle({
+      left: Math.max(MENU_GAP, Math.min(left, window.innerWidth - menu.offsetWidth - MENU_GAP)),
+      maxHeight: upwards ? above : below,
+      ...(upwards
+        ? { bottom: window.innerHeight - trigger.top + MENU_GAP }
+        : { top: trigger.bottom + MENU_GAP }),
+    })
+  }, [open, align])
 
   useEffect(() => {
     if (!open) return
 
     const onPointerDown = (event: PointerEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) setOpen(false)
+      const target = event.target as Node
+      if (!containerRef.current?.contains(target) && !menuRef.current?.contains(target)) {
+        setOpen(false)
+      }
     }
+
+    // O menu fica parado na tela; se a página rola ou muda de tamanho, fecha.
+    const onScroll = (event: Event) => {
+      if (!menuRef.current?.contains(event.target as Node)) setOpen(false)
+    }
+    const onResize = () => setOpen(false)
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false)
@@ -29,10 +66,14 @@ export function Dropdown({
 
     document.addEventListener('pointerdown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('scroll', onScroll, true)
+    window.addEventListener('resize', onResize)
 
     return () => {
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('scroll', onScroll, true)
+      window.removeEventListener('resize', onResize)
     }
   }, [open])
 
@@ -49,18 +90,19 @@ export function Dropdown({
         {trigger}
       </button>
 
-      {open && (
-        <div
-          role="menu"
-          className={cn(
-            'animate-fade-in absolute z-40 mt-2 min-w-48 rounded-xl bg-surface p-1.5 shadow-pop',
-            align === 'end' ? 'right-0' : 'left-0',
-          )}
-          onClick={() => setOpen(false)}
-        >
-          {children}
-        </div>
-      )}
+      {open &&
+        createPortal(
+          <div
+            ref={menuRef}
+            role="menu"
+            style={style}
+            className="animate-fade-in fixed z-50 min-w-48 overflow-y-auto rounded-xl bg-surface p-1.5 shadow-pop"
+            onClick={() => setOpen(false)}
+          >
+            {children}
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }
