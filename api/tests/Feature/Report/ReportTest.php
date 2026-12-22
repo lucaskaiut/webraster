@@ -152,16 +152,41 @@ class ReportTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.count', 1)
             ->assertJsonPath('data.vehicle', 'ABC1D23 - Gol')
-            ->assertJsonPath('data.rows.0.speed', 42.5)
+            ->assertJsonPath('data.rows.0.speed', 78.7)
             ->assertJsonPath('data.rows.0.ignition', true)
             ->assertJsonPath('data.rows.0.gps_status', true)
             ->assertJsonPath('data.rows.0.address', 'Rua XV de Novembro')
-            ->assertJsonPath('data.rows.0.period_odometer', 12345)
+            ->assertJsonPath('data.rows.0.period_odometer', 0)
             ->assertJsonPath('data.rows.0.period_horimeter', 717.38)
             ->assertJsonPath('data.rows.0.onboard_horimeter', 717.38)
             ->assertJsonPath('data.rows.0.onboard_odometer', 12)
             ->assertJsonPath('data.rows.0.voltage', 12.6)
             ->assertJsonPath('data.rows.0.blocked', false);
+    }
+
+    public function test_positions_report_accumulates_period_odometer_and_reports_gprs_status(): void
+    {
+        [, $tenant] = $this->createOperationalChild();
+        $client = Client::factory()->for($tenant)->create();
+        $vehicle = Vehicle::factory()->forClient($client)->create();
+        $base = now()->startOfDay()->addHours(10);
+
+        foreach ([[0, 0, 1122662.7], [1, 0, 1124162.7], [2, 20, 1123000.0], [3, 0, 1125662.7]] as [$minute, $delay, $total]) {
+            GpsPosition::factory()->forVehicle($vehicle)->create([
+                'recorded_at' => $base->copy()->addMinutes($minute),
+                'server_time' => $base->copy()->addMinutes($minute + $delay),
+                'attributes' => ['totalDistance' => $total],
+            ]);
+        }
+
+        Sanctum::actingAs($this->createAdmin($tenant));
+
+        $rows = $this->getJson('/api/reports/positions?vehicle_id='.$vehicle->uuid)
+            ->assertOk()
+            ->json('data.rows');
+
+        $this->assertEquals([0, 1.5, 1.5, 3], array_column($rows, 'period_odometer'));
+        $this->assertSame(['Online', 'Online', 'Memória', 'Online'], array_column($rows, 'gprs_status'));
     }
 
     public function test_positions_report_exports_xlsx(): void

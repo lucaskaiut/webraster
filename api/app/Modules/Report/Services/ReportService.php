@@ -33,6 +33,9 @@ class ReportService
 
     private const STOP_MAX_GAP_MINUTES = 10;
 
+    /** Acima desta diferença entre GPS e servidor, a posição veio da memória do rastreador. */
+    private const GPRS_ONLINE_MAX_DELAY_SECONDS = 300;
+
     private const COMMAND_LABELS = [
         'engineStop' => 'Bloquear Motor',
         'engineResume' => 'Desbloquear Motor',
@@ -59,7 +62,7 @@ class ReportService
     private const POSITION_COLUMNS = [
         'gps_date' => 'Data GPS',
         'gprs_date' => 'Data (GPRS)',
-        'speed' => 'Velocidade (Km)',
+        'speed' => 'Velocidade (km/h)',
         'ignition' => 'Ignição',
         'driver' => 'Motorista',
         'gps_status' => 'Status GPS',
@@ -152,10 +155,7 @@ class ReportService
     public function positions(array $filters = []): array
     {
         $vehicle = $this->resolveVehicle($filters);
-        $rows = $this->positionsQuery($vehicle, $filters)
-            ->get()
-            ->map(fn (GpsPosition $position) => $this->toPositionRow($position))
-            ->values();
+        $rows = $this->positionRows($this->positionsQuery($vehicle, $filters)->get());
 
         return [
             'vehicle' => trim("{$vehicle->plate} - {$vehicle->model}", ' -'),
@@ -172,11 +172,11 @@ class ReportService
     public function positionsExport(array $filters = []): StreamedResponse
     {
         $vehicle = $this->resolveVehicle($filters);
-        $positions = $this->positionsQuery($vehicle, $filters)->get();
+        $rows = $this->positionRows($this->positionsQuery($vehicle, $filters)->get());
         $headers = array_values(self::POSITION_COLUMNS);
         $keys = array_keys(self::POSITION_COLUMNS);
 
-        return response()->streamDownload(function () use ($positions, $headers, $keys): void {
+        return response()->streamDownload(function () use ($rows, $headers, $keys): void {
             $spreadsheet = new Spreadsheet;
             $sheet = $spreadsheet->getActiveSheet();
             $sheet->setTitle('Histórico de Posições');
@@ -185,8 +185,7 @@ class ReportService
 
             $row = 2;
 
-            foreach ($positions as $position) {
-                $data = $this->toPositionRow($position);
+            foreach ($rows as $data) {
                 $cells = [];
 
                 foreach ($keys as $key) {
@@ -752,6 +751,44 @@ class ReportService
     }
 
     /**
+     * Linhas do relatório de posições, com o odômetro acumulado desde o início
+     * do período. O acumulado do rastreador é um total vitalício em metros; a
+     * troca de equipamento muda esse total, então cada um tem sua própria base.
+     *
+     * @param  Collection<int, GpsPosition>  $positions
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function positionRows(Collection $positions): Collection
+    {
+        $equipmentId = null;
+        $base = null;
+        $previousMeters = 0.0;
+        $meters = 0.0;
+
+        return $positions->map(function (GpsPosition $position) use (&$equipmentId, &$base, &$previousMeters, &$meters): array {
+            $attributes = is_array($position->attributes) ? $position->attributes : [];
+            $total = $this->attributeFloat($attributes, ['totalDistance']);
+
+            if ($total !== null) {
+                if ($base === null || $position->equipment_id !== $equipmentId) {
+                    $equipmentId = $position->equipment_id;
+                    $base = $total;
+                    $previousMeters = $meters;
+                }
+
+                // Posições enviadas com atraso trazem um total menor; o
+                // odômetro do período nunca anda para trás.
+                $meters = max($meters, $previousMeters + $total - $base);
+            }
+
+            return [
+                ...$this->toPositionRow($position),
+                'period_odometer' => $base === null ? null : round($meters / 1000, 2),
+            ];
+        })->values();
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function toPositionRow(GpsPosition $position): array
@@ -762,11 +799,12 @@ class ReportService
             'id' => $position->uuid,
             'gps_date' => $position->recorded_at?->toIso8601String(),
             'gprs_date' => $position->server_time?->toIso8601String(),
-            'speed' => $position->speed,
+            // O Traccar entrega a velocidade em nós.
+            'speed' => $position->speed === null ? null : round($position->speed * self::KNOTS_TO_KMH, 1),
             'ignition' => $position->ignition,
             'driver' => $this->attributeString($attributes, ['driverName', 'driver', 'driverUniqueId']),
             'gps_status' => $position->valid,
-            'gprs_status' => $this->attributeString($attributes, ['gprsStatus', 'gsmStatus', 'gprs']),
+            'gprs_status' => $this->gprsStatus($position, $attributes),
             'location' => $position->latitude !== null && $position->longitude !== null
                 ? "{$position->latitude}, {$position->longitude}"
                 : null,
@@ -775,7 +813,6 @@ class ReportService
             'output' => $this->attributeString($attributes, ['output', 'outputState', 'relayState']),
             'input' => $this->attributeString($attributes, ['input', 'inputState', 'ioState']),
             'package' => $this->attributeString($attributes, ['protocol']),
-            'period_odometer' => $this->attributeFloat($attributes, ['totalDistance']),
             'period_horimeter' => $this->attributeHours($attributes, ['engineHours', 'hours']),
             'onboard_horimeter' => $this->attributeHours($attributes, ['hours']),
             'onboard_odometer' => $this->attributeKilometers($attributes, ['odometer']),
@@ -784,6 +821,27 @@ class ReportService
             'voltage' => TraccarAttributeReader::displayVoltage($attributes),
             'blocked' => $this->attributeBool($attributes, ['blocked', 'lock', 'relay', 'engineBlocked']),
         ];
+    }
+
+    /**
+     * "Online" quando a posição chegou na hora; "Memória" quando o rastreador
+     * estava sem sinal, guardou a posição e enviou depois.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function gprsStatus(GpsPosition $position, array $attributes): ?string
+    {
+        if ($this->attributeBool($attributes, ['archive']) === true) {
+            return 'Memória';
+        }
+
+        if ($position->recorded_at === null || $position->server_time === null) {
+            return null;
+        }
+
+        $delay = $position->server_time->getTimestamp() - $position->recorded_at->getTimestamp();
+
+        return $delay > self::GPRS_ONLINE_MAX_DELAY_SECONDS ? 'Memória' : 'Online';
     }
 
     /**

@@ -122,6 +122,10 @@ function yesNo(value: boolean | null): string {
   return value ? 'Sim' : 'Não'
 }
 
+function formatDecimal(value: number | null): string {
+  return value == null ? '—' : value.toLocaleString('pt-BR', { maximumFractionDigits: 2 })
+}
+
 function formatStopDuration(seconds: number): string {
   if (seconds < 60) return `${seconds}s`
 
@@ -136,7 +140,7 @@ function formatStopDuration(seconds: number): string {
 const POSITION_COLUMNS: Array<Column<PositionReportRow>> = [
   { key: 'gps_date', header: 'Data GPS', render: (row) => formatDateTime(row.gps_date) },
   { key: 'gprs_date', header: 'Data (GPRS)', render: (row) => formatDateTime(row.gprs_date) },
-  { key: 'speed', header: 'Velocidade (Km)', render: (row) => (row.speed != null ? String(row.speed) : '—') },
+  { key: 'speed', header: 'Velocidade (km/h)', render: (row) => formatDecimal(row.speed) },
   { key: 'ignition', header: 'Ignição', render: (row) => yesNo(row.ignition) },
   { key: 'driver', header: 'Motorista', render: (row) => row.driver ?? '—' },
   { key: 'gps_status', header: 'Status GPS', render: (row) => (row.gps_status == null ? '—' : row.gps_status ? 'Válido' : 'Inválido') },
@@ -147,10 +151,10 @@ const POSITION_COLUMNS: Array<Column<PositionReportRow>> = [
   { key: 'output', header: 'Saída', render: (row) => row.output ?? '—' },
   { key: 'input', header: 'Entrada', render: (row) => row.input ?? '—' },
   { key: 'package', header: 'Pacote', render: (row) => row.package ?? '—' },
-  { key: 'period_odometer', header: 'Odômetro do período (Km)', render: (row) => (row.period_odometer != null ? String(row.period_odometer) : '—') },
+  { key: 'period_odometer', header: 'Odômetro do período (Km)', render: (row) => formatDecimal(row.period_odometer) },
   { key: 'period_horimeter', header: 'Horímetro do período', render: (row) => (row.period_horimeter != null ? String(row.period_horimeter) : '—') },
   { key: 'onboard_horimeter', header: 'Horímetro embarcado', render: (row) => (row.onboard_horimeter != null ? String(row.onboard_horimeter) : '—') },
-  { key: 'onboard_odometer', header: 'Odômetro embarcado (Km)', render: (row) => (row.onboard_odometer != null ? String(row.onboard_odometer) : '—') },
+  { key: 'onboard_odometer', header: 'Odômetro embarcado (Km)', render: (row) => formatDecimal(row.onboard_odometer) },
   { key: 'battery', header: 'Bateria %', render: (row) => (row.battery != null ? `${row.battery}%` : '—') },
   { key: 'image', header: 'Imagem', render: (row) => (row.image ? <a href={row.image} target="_blank" rel="noreferrer" className="text-primary hover:underline">Ver imagem</a> : '—') },
   { key: 'voltage', header: 'Tensão (V)', render: (row) => (row.voltage != null ? `${row.voltage}V` : '—') },
@@ -618,7 +622,7 @@ function buildPositionsReportHtml(vehicle: string, rows: PositionReportRow[]): s
       <tr>
         <td>${escapeHtml(formatDateTime(row.gps_date))}</td>
         <td>${escapeHtml(formatDateTime(row.gprs_date))}</td>
-        <td>${escapeHtml(row.speed)}</td>
+        <td>${escapeHtml(formatDecimal(row.speed))}</td>
         <td>${escapeHtml(yesNo(row.ignition))}</td>
         <td>${escapeHtml(row.driver)}</td>
         <td>${escapeHtml(row.gps_status == null ? '—' : row.gps_status ? 'Válido' : 'Inválido')}</td>
@@ -629,10 +633,10 @@ function buildPositionsReportHtml(vehicle: string, rows: PositionReportRow[]): s
         <td>${escapeHtml(row.output)}</td>
         <td>${escapeHtml(row.input)}</td>
         <td>${escapeHtml(row.package)}</td>
-        <td>${escapeHtml(row.period_odometer)}</td>
+        <td>${escapeHtml(formatDecimal(row.period_odometer))}</td>
         <td>${escapeHtml(row.period_horimeter)}</td>
         <td>${escapeHtml(row.onboard_horimeter)}</td>
-        <td>${escapeHtml(row.onboard_odometer)}</td>
+        <td>${escapeHtml(formatDecimal(row.onboard_odometer))}</td>
         <td>${escapeHtml(row.battery)}</td>
         <td>${escapeHtml(row.image)}</td>
         <td>${escapeHtml(row.voltage)}</td>
