@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { ChevronDown, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react'
-import { Button, ConfirmDialog, Field, Input, Modal } from '@/shared/design-system'
+import { Button, Field, Input, Modal } from '@/shared/design-system'
 import { cn } from '@/shared/utils/cn'
 import { useCanEditWiki, useWikiEquipmentsQuery, useWikiMutation } from '../hooks/useWiki'
 import { normalizeSearch } from '../lib/manual'
 import { wikiService, type WikiManufacturer } from '../services/wiki.service'
+import { DeleteManufacturerDialog } from './DeleteManufacturerDialog'
 import { WikiNavLink } from './WikiNavLink'
 
 type Dialog =
@@ -180,7 +181,7 @@ function NameDialog({
       if (dialog.kind === 'model') {
         return wikiService.createModel(dialog.manufacturer.id, { name: value, content: null })
       }
-      await wikiService.saveManufacturer(value, current?.id)
+      await wikiService.saveManufacturer({ name: value }, current?.id)
       return null
     },
     isModel ? 'Modelo criado' : 'Fabricante salvo',
@@ -228,34 +229,5 @@ function NameDialog({
         </div>
       </form>
     </Modal>
-  )
-}
-
-function DeleteManufacturerDialog({
-  manufacturer,
-  onClose,
-}: {
-  manufacturer: WikiManufacturer
-  onClose: () => void
-}) {
-  const remove = useWikiMutation(
-    () => wikiService.deleteManufacturer(manufacturer.id),
-    'Fabricante excluído',
-  )
-
-  return (
-    <ConfirmDialog
-      open
-      onClose={onClose}
-      onConfirm={() => remove.mutate(undefined, { onSettled: onClose })}
-      title="Excluir fabricante"
-      description={
-        manufacturer.models.length > 0
-          ? `Exclua antes os modelos de ${manufacturer.name}.`
-          : `${manufacturer.name} será apagado do wiki.`
-      }
-      confirmLabel="Excluir"
-      loading={remove.isPending}
-    />
   )
 }

@@ -4,6 +4,8 @@ import type { ApiResponse } from '@/shared/types/api'
 export interface WikiManufacturer {
   id: string
   name: string
+  /** Porta do servidor para os rastreadores da marca. */
+  port: number | null
   models: Array<{ id: string; name: string }>
 }
 
@@ -33,10 +35,13 @@ export const wikiService = {
     return response.data.data
   },
 
-  /** Sem id, cria; com id, renomeia. */
-  async saveManufacturer(name: string, id?: string): Promise<void> {
-    if (id) await http.put(`/wiki/manufacturers/${id}`, { name })
-    else await http.post('/wiki/manufacturers', { name })
+  /** Sem id, cria; com id, altera. Sem `port`, a porta atual é mantida. */
+  async saveManufacturer(
+    payload: { name: string; port?: number | null },
+    id?: string,
+  ): Promise<void> {
+    if (id) await http.put(`/wiki/manufacturers/${id}`, payload)
+    else await http.post('/wiki/manufacturers', payload)
   },
 
   async deleteManufacturer(id: string): Promise<void> {

@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 import { Link, Outlet } from 'react-router'
-import { Activity, Bell, BellRing, BookOpen, Building2, CalendarClock, Car, ChartColumn, CircleDollarSign, ClipboardCheck, ClipboardList, Cog, Columns3, Contact, Cpu, CreditCard, Database, FileBarChart, FileText, Hammer, Handshake, Hexagon, History, IdCard, Inbox, Kanban, LayoutDashboard, LogOut, MapPin, MapPinned, Menu, MessageCircle, Package, Receipt, Repeat, ScrollText, Search, Send, Settings, ShieldCheck, Terminal, Users, Wallet, Warehouse, Wrench } from 'lucide-react'
+import { Activity, Barcode, Bell, BellRing, BookOpen, Building2, CalendarClock, Car, ChartColumn, CircleDollarSign, ClipboardCheck, ClipboardList, Cog, Columns3, Contact, Cpu, CreditCard, Database, FileBarChart, FileText, Hammer, Handshake, Hexagon, History, IdCard, Inbox, Kanban, LayoutDashboard, LogOut, MapPin, MapPinned, Menu, MessageCircle, Package, Receipt, Repeat, ScrollText, Search, Send, Settings, ShieldCheck, Terminal, Users, Wallet, Warehouse, Wrench } from 'lucide-react'
 import { AppLogo } from '@/shared/brand/AppLogo'
 import { FinancialAccessGate } from '@/modules/finance/components/FinancialAccessGate'
 import { useClientFinancialAccess } from '@/modules/finance/hooks/useFinance'
@@ -411,6 +411,14 @@ function SidebarNavigation({
         <SidebarGroup label="Gestão" icon={Cog} collapsible>
           {isUmbrella && can(Permission.TENANT_READ) && (
             <SidebarItem to="/tenants" icon={Building2} label="Empresas" onNavigate={onNavigate} />
+          )}
+          {isUmbrella && can(Permission.TENANT_UPDATE) && (
+            <SidebarItem
+              to="/equipment-brands"
+              icon={Barcode}
+              label="Marcas e portas"
+              onNavigate={onNavigate}
+            />
           )}
           {can(Permission.USER_READ) && (
             <SidebarItem to="/users" icon={Users} label="Usuários" onNavigate={onNavigate} />

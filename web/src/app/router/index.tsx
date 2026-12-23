@@ -37,6 +37,7 @@ const RoleEditPage = lazy(() => import('@/modules/roles/pages/RoleEditPage'))
 // const PlanEditPage = lazy(() => import('@/modules/billing/pages/PlanEditPage'))
 // const SubscriptionPage = lazy(() => import('@/modules/billing/pages/SubscriptionPage'))
 // const InvoicesListPage = lazy(() => import('@/modules/billing/pages/InvoicesListPage'))
+const EquipmentBrandsPage = lazy(() => import('@/modules/wiki/pages/EquipmentBrandsPage'))
 const WikiPage = lazy(() => import('@/modules/wiki/pages/WikiPage'))
 const AuditPage = lazy(() => import('@/modules/audit/pages/AuditPage'))
 const ExternalApisPage = lazy(() => import('@/modules/external-apis/pages/ExternalApisPage'))
@@ -345,6 +346,14 @@ export const router = createBrowserRouter([
             element: (
               <PermissionGuard permission={Permission.EXTERNAL_API_VIEW} requiresUmbrella>
                 <ExternalApisPage />
+              </PermissionGuard>
+            ),
+          },
+          {
+            path: '/equipment-brands',
+            element: (
+              <PermissionGuard permission={Permission.TENANT_UPDATE} requiresUmbrella>
+                <EquipmentBrandsPage />
               </PermissionGuard>
             ),
           },

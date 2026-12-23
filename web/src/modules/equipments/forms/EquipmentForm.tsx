@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
@@ -15,16 +16,19 @@ import {
 } from '@/shared/design-system'
 import { isApiError } from '@/shared/api/errors'
 import { Permission } from '@/shared/constants/permissions'
+import { queryKeys } from '@/shared/constants/query-keys'
 import { usePermissions } from '@/shared/hooks/usePermissions'
 import { useSessionStore } from '@/shared/stores/session.store'
 import { stocksService } from '@/modules/stocks/services/stocks.service'
+import { wikiService } from '@/modules/wiki/services/wiki.service'
 import { applyApiErrorsToForm } from '@/shared/utils/forms'
 import type { EquipmentPayload } from '../services/equipments.service'
 import { EQUIPMENT_MODELS } from '../lib/equipment-models'
-import { searchEquipmentModels } from '../lib/model-search'
+import { registeredModelOptions, searchEquipmentModels } from '../lib/model-search'
 import { equipmentSchema, type EquipmentFormValues } from '../schemas/equipment.schema'
 
 const MODEL_RESULT_LIMIT = 100
+const BRANDS_STALE_MS = 60_000
 
 async function loadStockOptions(search: string): Promise<SearchSelectOption[]> {
   const response = await stocksService.list({
@@ -48,10 +52,6 @@ async function resolveStockLabel(value: string): Promise<SearchSelectOption | nu
   } catch {
     return null
   }
-}
-
-function loadModelOptions(search: string): Promise<SearchSelectOption[]> {
-  return Promise.resolve(searchEquipmentModels(search, MODEL_RESULT_LIMIT))
 }
 
 function resolveModelOption(value: string): Promise<SearchSelectOption | null> {
@@ -88,6 +88,21 @@ export function EquipmentForm({
       ...defaultValues,
     },
   })
+
+  const queryClient = useQueryClient()
+
+  const loadModelOptions = async (search: string): Promise<SearchSelectOption[]> => {
+    // Sem as marcas cadastradas (erro de rede), o catálogo continua disponível.
+    const brands = await queryClient
+      .fetchQuery({
+        queryKey: queryKeys.wiki.equipments(),
+        queryFn: () => wikiService.equipments(),
+        staleTime: BRANDS_STALE_MS,
+      })
+      .catch(() => [])
+
+    return searchEquipmentModels(search, MODEL_RESULT_LIMIT, registeredModelOptions(brands))
+  }
 
   const serverIp = useSessionStore((state) => state.tenant?.traccar_server_ip)
   const serverDns = useSessionStore((state) => state.tenant?.traccar_server_dns)
