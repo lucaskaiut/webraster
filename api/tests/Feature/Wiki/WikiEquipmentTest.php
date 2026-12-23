@@ -59,4 +59,25 @@ class WikiEquipmentTest extends TestCase
         $this->getJson('/api/wiki/equipments')->assertForbidden();
         $this->getJson("/api/wiki/equipment-models/{$model->uuid}")->assertForbidden();
     }
+
+    public function test_manufacturer_keeps_its_port_when_renamed(): void
+    {
+        [$umbrella, $tenant] = $this->createOperationalChild();
+        Sanctum::actingAs($this->createMaster($umbrella));
+
+        $id = $this->postJson('/api/wiki/manufacturers', ['name' => 'Suntech', 'port' => 5011])
+            ->assertCreated()
+            ->assertJsonPath('data.port', 5011)
+            ->json('data.id');
+
+        $this->putJson("/api/wiki/manufacturers/{$id}", ['name' => 'Suntech Brasil'])->assertOk();
+        $this->putJson("/api/wiki/manufacturers/{$id}", ['name' => 'Suntech', 'port' => 70000])
+            ->assertJsonValidationErrors('port');
+
+        Sanctum::actingAs($this->createAdmin($tenant));
+        $this->getJson('/api/wiki/equipments')
+            ->assertOk()
+            ->assertJsonPath('data.0.name', 'Suntech Brasil')
+            ->assertJsonPath('data.0.port', 5011);
+    }
 }

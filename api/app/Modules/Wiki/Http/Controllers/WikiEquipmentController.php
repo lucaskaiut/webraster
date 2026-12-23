@@ -28,6 +28,7 @@ class WikiEquipmentController extends ApiController
             ->map(fn (WikiManufacturer $manufacturer): array => [
                 'id' => $manufacturer->uuid,
                 'name' => $manufacturer->name,
+                'port' => $manufacturer->port,
                 'models' => $manufacturer->models->map(fn (WikiEquipmentModel $model): array => [
                     'id' => $model->uuid,
                     'name' => $model->name,
@@ -48,7 +49,7 @@ class WikiEquipmentController extends ApiController
     {
         $manufacturer = WikiManufacturer::query()->create($request->validated());
 
-        return $this->created(['id' => $manufacturer->uuid, 'name' => $manufacturer->name], 'Fabricante criado.');
+        return $this->created($this->presentManufacturer($manufacturer), 'Fabricante criado.');
     }
 
     public function updateManufacturer(
@@ -57,7 +58,7 @@ class WikiEquipmentController extends ApiController
     ): JsonResponse {
         $wikiManufacturer->update($request->validated());
 
-        return $this->success(['id' => $wikiManufacturer->uuid, 'name' => $wikiManufacturer->name], 'Fabricante salvo.');
+        return $this->success($this->presentManufacturer($wikiManufacturer), 'Fabricante salvo.');
     }
 
     public function destroyManufacturer(WikiManufacturer $wikiManufacturer): JsonResponse
@@ -111,6 +112,18 @@ class WikiEquipmentController extends ApiController
             'name' => $request->validated('name'),
             'content' => WikiHtmlSanitizer::clean($request->validated('content')),
             'updated_by_name' => $request->user()?->name,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function presentManufacturer(WikiManufacturer $manufacturer): array
+    {
+        return [
+            'id' => $manufacturer->uuid,
+            'name' => $manufacturer->name,
+            'port' => $manufacturer->port,
         ];
     }
 

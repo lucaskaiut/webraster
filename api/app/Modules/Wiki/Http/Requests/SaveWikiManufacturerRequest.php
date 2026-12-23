@@ -24,6 +24,8 @@ class SaveWikiManufacturerRequest extends FormRequest
                 'max:120',
                 Rule::unique('wiki_manufacturers', 'name')->ignore($this->route('wikiManufacturer')),
             ],
+            // A wiki só renomeia: sem o campo, a porta continua como está.
+            'port' => ['sometimes', 'nullable', 'integer', 'between:1,65535'],
         ];
     }
 
@@ -35,6 +37,8 @@ class SaveWikiManufacturerRequest extends FormRequest
         return [
             'name.required' => 'Informe o nome do fabricante.',
             'name.unique' => 'Este fabricante já existe.',
+            'port.integer' => 'Informe a porta só com números.',
+            'port.between' => 'A porta deve estar entre 1 e 65535.',
         ];
     }
 }
