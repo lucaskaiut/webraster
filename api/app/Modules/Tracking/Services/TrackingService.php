@@ -15,6 +15,7 @@ use App\Modules\Tracking\Models\GpsPosition;
 use App\Modules\Vehicle\Models\Vehicle;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -363,9 +364,9 @@ class TrackingService
      * Usa recorded_at, não o maior ID: o backfill pode inserir linhas antigas
      * com IDs maiores que a linha alimentada em tempo real.
      *
-     * O máximo por veículo é resolvido em uma consulta agregada (índice
-     * vehicle_id + recorded_at) e a carga final usa igualdade por veículo,
-     * evitando a subquery correlacionada executada linha a linha.
+     * Uma busca curta por veículo (último item do índice vehicle_id +
+     * recorded_at), todas unidas em uma consulta. MAX() com GROUP BY fazia o
+     * MySQL percorrer o histórico inteiro da frota a cada abertura do app.
      *
      * @param  list<int>  $vehicleIds
      * @return Collection<int, GpsPosition>
@@ -376,30 +377,20 @@ class TrackingService
             return collect();
         }
 
-        $latestRecordedAt = GpsPosition::query()
-            ->select('vehicle_id')
-            ->selectRaw('MAX(recorded_at) AS max_recorded_at')
-            ->whereIn('vehicle_id', $vehicleIds)
-            ->groupBy('vehicle_id')
-            ->get();
-
-        if ($latestRecordedAt->isEmpty()) {
-            return collect();
-        }
+        $latestIds = collect($vehicleIds)
+            ->map(fn (int $vehicleId) => GpsPosition::query()
+                ->select('id')
+                ->where('vehicle_id', $vehicleId)
+                ->orderByDesc('recorded_at')
+                ->orderByDesc('id')
+                ->limit(1)
+                ->toBase())
+            ->reduce(fn (?Builder $union, Builder $query) => $union?->unionAll($query) ?? $query)
+            ->pluck('id');
 
         return GpsPosition::query()
-            ->whereIn('vehicle_id', $vehicleIds)
-            ->where(function ($query) use ($latestRecordedAt): void {
-                foreach ($latestRecordedAt as $latest) {
-                    $query->orWhere(function ($query) use ($latest): void {
-                        $query->where('vehicle_id', $latest->vehicle_id)
-                            ->where('recorded_at', $latest->max_recorded_at);
-                    });
-                }
-            })
-            ->orderByDesc('id')
+            ->whereIn('id', $latestIds)
             ->get()
-            ->unique('vehicle_id')
             ->keyBy('vehicle_id');
     }
 
